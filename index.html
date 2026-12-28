@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>Simulador de Boto Cor-de-Rosa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,700;1,900&display=swap" rel="stylesheet">
+<title>A Lenda do Boto — Um Conto Amazônico</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#0b2e33;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
@@ -25,7 +28,7 @@
   #minimap{width:92px;height:128px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(6,38,44,.55)}
   #toast{left:50%;top:17%;transform:translateX(-50%);max-width:min(92vw,560px);text-align:center;font-size:clamp(15px,2.6vw,21px);font-weight:700;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.65);opacity:0;transition:opacity .25s;padding:8px 16px;border-radius:14px;background:rgba(6,38,44,.45)}
   #prompt{left:50%;bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%);text-align:center;font-size:15px;font-weight:700;color:#ffe9a8;text-shadow:0 2px 8px rgba(0,0,0,.8);opacity:0;transition:opacity .2s;white-space:nowrap}
-  #danger{left:50%;top:calc(74px + env(safe-area-inset-top,0px));transform:translateX(-50%);color:#ffb3ab;font-weight:800;font-size:15px;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .2s}
+  #danger{left:50%;top:calc(74px + env(safe-area-inset-top,0px));transform:translateX(-50%);color:#ffb3ab;font-weight:800;font-size:15px;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .2s;white-space:nowrap}
   #vignette{position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 120px rgba(180,0,30,0);transition:box-shadow .2s}
   #underwater{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,rgba(20,110,110,.04),rgba(4,60,70,.36));opacity:0}
   #lensDrops{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:
@@ -53,6 +56,10 @@
   #btnDive{background:rgba(18,90,110,.80)}
   #btnUp{background:rgba(24,130,140,.80)}
   #btnSing{background:rgba(20,120,130,.78)}
+  #btnTransform{background:linear-gradient(180deg,rgba(247,243,232,.92),rgba(232,110,145,.88));color:#40202c;min-width:196px;height:56px;font-size:15px}
+  #btnTransform small{color:#5c2a3c}
+  button:disabled{opacity:.42;filter:saturate(.45);transform:none}
+  body.homem #btnDive,body.homem #btnUp{display:none}
   #card{position:fixed;z-index:10;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%);width:min(94vw,620px);background:linear-gradient(160deg,rgba(5,42,50,.92),rgba(94,35,62,.90));border:1px solid rgba(255,183,201,.45);border-radius:20px;padding:16px 20px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
   #card h1{margin:0 0 4px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(24px,5vw,38px);color:#ffd3df;letter-spacing:.3px}
   #card p{margin:5px 0;font-size:14.5px;line-height:1.45;color:#eaf6f5}
@@ -90,8 +97,10 @@
     #btnDive,#btnUp{width:88px;min-width:88px;font-size:11px;padding:0 3px}
     #btnDive small,#btnUp small{font-size:8.5px}
     #btnJump{min-width:156px;height:56px;font-size:14px}
+    #btnTransform{min-width:156px;height:52px;font-size:13px}
     #leftControls{left:8px}
     #rightControls{right:8px}
+    #danger{top:calc(126px + env(safe-area-inset-top,0px));font-size:13.5px}
     #prompt{bottom:calc(252px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));font-size:13.5px;white-space:normal;width:92vw}
     #card{padding:11px 14px 13px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     #card h1{font-size:25px}
@@ -99,9 +108,138 @@
     #card .keys{font-size:11.5px}
     #startBtn{margin-top:7px;padding:11px 30px;font-size:16.5px}
   }
+
+  /* ---------- menu inicial: "A Lenda do Boto" ---------- */
+  body.menu-open #topbar,body.menu-open #camBtn,body.menu-open #soundBtn{display:none}
+  #menuScreen{position:fixed;inset:0;z-index:30;overflow:hidden;
+    background:#1c1430 url(assets/menu-fundo.webp) center/cover no-repeat;
+    font-family:"Playfair Display",Georgia,"Times New Roman",serif;
+    transition:opacity .55s ease,visibility 0s linear .55s}
+  #menuScreen.gone{opacity:0;pointer-events:none;visibility:hidden}
+  #menuShade{position:absolute;inset:0;pointer-events:none;background:
+    radial-gradient(ellipse 62% 88% at 50% 46%,rgba(10,6,26,.34),rgba(10,6,26,0) 68%),
+    linear-gradient(180deg,rgba(16,8,34,.20),rgba(16,8,34,0) 26%,rgba(8,10,30,0) 62%,rgba(6,8,26,.42))}
+  #menuCol{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #menuTitle{text-align:center;line-height:.92;margin-top:1.2vh;filter:drop-shadow(0 4px 10px rgba(20,4,24,.65))}
+  #menuTitle .pre{display:block;font-style:italic;font-weight:800;letter-spacing:.5px;
+    font-size:clamp(26px,6.2vh,54px);color:#ffe9b8;
+    background:linear-gradient(180deg,#fff6da,#ffd98a 55%,#c98f3d);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  #menuTitle .boto{position:relative;display:inline-block;font-style:italic;font-weight:900;
+    font-size:clamp(64px,15.5vh,138px);letter-spacing:1px;padding-right:.08em;
+    background:linear-gradient(180deg,#ffe3ee 4%,#ffb7d1 30%,#ff6fa5 58%,#e83e7e 82%,#b81c58);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  #menuTitle .boto svg{position:absolute;right:-.88em;top:-.30em;width:.82em;height:auto;transform:rotate(6deg);
+    filter:drop-shadow(0 3px 5px rgba(90,8,44,.55))}
+  #menuPlaque{position:relative;margin-top:1.4vh;padding:.32em 1.15em;border-radius:12px;
+    font-weight:800;font-size:clamp(16px,3.4vh,27px);color:#ffedb8;letter-spacing:.4px;white-space:nowrap;
+    background:linear-gradient(180deg,#7a4a1e,#5a3410 55%,#46270a);
+    border:2px solid #d9a441;box-shadow:inset 0 1px 0 rgba(255,220,150,.55),inset 0 -6px 12px rgba(0,0,0,.45),0 8px 22px rgba(10,4,20,.55)}
+  #menuPlaque svg{position:absolute;top:50%;width:52px;height:auto;transform:translateY(-50%)}
+  #menuPlaque .leafL{left:-44px}
+  #menuPlaque .leafR{right:-44px;transform:translateY(-50%) scaleX(-1)}
+  #menuBtns{position:relative;margin-top:2.6vh;display:flex;flex-direction:column;gap:clamp(8px,1.7vh,15px);
+    width:min(440px,58vw)}
+  #menuBtns .vine{position:absolute;left:-34px;top:-8px;height:calc(100% + 16px);width:44px;pointer-events:none;
+    filter:drop-shadow(0 3px 5px rgba(6,30,8,.6))}
+  .menuBtn{position:relative;min-height:clamp(48px,8.6vh,72px);border-radius:15px;border:2px solid #d9a441;
+    font-family:inherit;font-weight:800;font-size:clamp(19px,3.9vh,30px);letter-spacing:.4px;color:#ffe9b0;
+    text-shadow:0 2px 3px rgba(40,16,0,.75);backdrop-filter:none;
+    background:
+      repeating-linear-gradient(93deg,rgba(255,205,130,.055) 0 3px,rgba(0,0,0,.05) 3px 6px,transparent 6px 15px),
+      linear-gradient(180deg,#8a5722,#6b3f14 48%,#54300d 52%,#6f4519);
+    box-shadow:inset 0 2px 0 rgba(255,224,160,.5),inset 0 -9px 16px rgba(0,0,0,.5),inset 0 0 0 3px rgba(46,24,4,.55),0 10px 24px rgba(8,4,22,.55);
+    transition:transform .14s ease,filter .14s ease}
+  .menuBtn:hover,.menuBtn:focus-visible{filter:brightness(1.16);transform:translateY(-2px) scale(1.015);outline:none}
+  .menuBtn:active{background:linear-gradient(180deg,#a06828,#7d4c18 50%,#633c10);transform:scale(.98)}
+  .menuBtn svg{position:absolute;left:20px;top:50%;transform:translateY(-50%);width:1.15em;height:1.15em;
+    fill:#ffe9b0;filter:drop-shadow(0 2px 2px rgba(40,16,0,.7))}
+  #menuInfo{position:absolute;right:22px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    width:min(300px,30vw);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    font-size:14.5px;line-height:1.45;color:#fff7e8;text-shadow:0 2px 8px rgba(8,6,30,.9)}
+  #menuInfo .infoI{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:50%;
+    border:2px solid #ffd98a;color:#ffd98a;font-weight:800;font-size:13px;margin-right:7px;vertical-align:-4px}
+  #menuHint{position:absolute;left:50%;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateX(-50%);z-index:3;white-space:nowrap;
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;font-size:13.5px;font-weight:700;color:#ffe9b8;
+    background:rgba(24,12,34,.66);border:1px solid rgba(255,217,138,.55);border-radius:99px;padding:8px 16px;
+    box-shadow:0 6px 20px rgba(6,4,24,.5);opacity:0;animation:hintIn .6s ease .9s forwards,hintPulse 2.2s ease-in-out 1.6s infinite}
+  #menuHint.off{display:none}
+  @keyframes hintIn{to{opacity:1}}
+  @keyframes hintPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.045)}}
+  @media (prefers-reduced-motion:reduce){#menuHint{animation:hintIn .3s ease .9s forwards}}
+  /* painéis do menu (lenda, objetivos, configurações, sair) */
+  .menuPanelWrap{position:absolute;inset:0;z-index:4;display:none;align-items:center;justify-content:center;
+    padding:16px;background:rgba(12,7,30,.55);backdrop-filter:blur(3px)}
+  .menuPanelWrap.open{display:flex}
+  .menuPanel{width:min(640px,95vw);max-height:min(88dvh,760px);overflow-y:auto;border-radius:18px;
+    padding:24px 28px 22px;color:#fdf3dc;border:2px solid #d9a441;
+    background:
+      repeating-linear-gradient(93deg,rgba(255,205,130,.045) 0 3px,rgba(0,0,0,.05) 3px 6px,transparent 6px 16px),
+      linear-gradient(165deg,#5d3a15,#462a0d 60%,#38200a);
+    box-shadow:inset 0 2px 0 rgba(255,224,160,.45),inset 0 0 0 3px rgba(46,24,4,.5),0 24px 60px rgba(4,2,18,.7)}
+  .menuPanel h2{margin:0 0 12px;text-align:center;font-style:italic;font-weight:900;
+    font-size:clamp(26px,4.6vh,38px);color:#ffe9b8;text-shadow:0 3px 6px rgba(30,12,0,.7)}
+  .menuPanel p,.menuPanel li{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    font-size:15.5px;line-height:1.55;color:#fdf3dc}
+  .menuPanel p{margin:0 0 11px}
+  .menuPanel ul{margin:0 0 6px;padding-left:22px}
+  .menuPanel li{margin-bottom:8px}
+  .menuPanel b{color:#ffd98a}
+  .panelBack{display:block;margin:16px auto 0;min-width:210px;min-height:52px;padding:10px 26px}
+  .cfgRow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 2px;
+    border-bottom:1px solid rgba(255,217,138,.25);
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;font-size:15.5px}
+  .cfgRow:last-of-type{border-bottom:none}
+  .cfgToggle{min-width:118px;min-height:44px;border-radius:99px;border:2px solid #d9a441;
+    font-family:inherit;font-weight:800;font-size:14.5px;color:#ffe9b0;backdrop-filter:none;
+    background:linear-gradient(180deg,#8a5722,#5f3a12);box-shadow:inset 0 1px 0 rgba(255,224,160,.5),0 6px 16px rgba(8,4,22,.45)}
+  .cfgToggle[aria-pressed="false"]{filter:saturate(.35) brightness(.75)}
+  .cfgSeg{display:flex;gap:7px}
+  .cfgSeg button{min-height:44px;padding:0 15px;border-radius:99px;border:2px solid rgba(217,164,65,.65);
+    font-family:inherit;font-weight:800;font-size:14px;color:#ffe9b0;backdrop-filter:none;background:rgba(70,42,13,.65)}
+  .cfgSeg button[aria-pressed="true"]{background:linear-gradient(180deg,#a06828,#6f4519);border-color:#ffd98a}
+  #cfgVol{width:170px;accent-color:#f27ba0;cursor:pointer}
+  /* retrato (celular em pé): a arte vira faixa no topo, botões sobre a água escura */
+  @media (max-aspect-ratio:3/4){
+    #menuScreen{background:linear-gradient(180deg,#2a1a4a,#141433 70%,#0b1029)}
+    #menuScreen::before{content:"";position:absolute;inset:-24px;z-index:0;
+      background:url(assets/menu-fundo.webp) center 62%/cover no-repeat;
+      filter:blur(16px) brightness(.62) saturate(1.15)}
+    #menuShade{z-index:1;background:
+      linear-gradient(180deg,rgba(16,8,34,.08),rgba(16,8,34,0) 30%,rgba(10,10,36,.25) 52%,rgba(6,8,26,.55)),
+      url(assets/menu-fundo.webp) center top/100% auto no-repeat}
+    #menuCol{z-index:2}
+    #menuTitle{margin-top:0}
+    #menuTitle .pre{font-size:clamp(21px,6.4vw,30px)}
+    #menuTitle .boto{font-size:clamp(56px,17vw,84px)}
+    #menuTitle .boto svg{right:-.62em;top:-.26em;width:.68em}
+    #menuPlaque{font-size:clamp(14.5px,4.4vw,19px);margin-top:8px}
+    #menuPlaque svg{width:38px}
+    #menuPlaque .leafL{left:-32px}
+    #menuPlaque .leafR{right:-32px}
+    #menuBtns{margin-top:clamp(18px,5.5vh,48px);width:min(430px,92vw);gap:9px}
+    .menuBtn{min-height:52px;font-size:clamp(19px,5.6vw,25px)}
+    #menuBtns .vine{left:-16px;width:30px}
+    #menuInfo{display:block;right:50%;transform:translateX(50%);width:min(430px,92vw);
+      text-align:center;font-size:13.5px;z-index:2}
+    #menuHint{bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      font-size:12.5px;padding:7px 13px}
+    .menuPanel{padding:20px 20px 18px}
+    .menuPanel p,.menuPanel li,.cfgRow{font-size:14.5px}
+    #cfgVol{width:130px}
+  }
+  @media (max-height:560px) and (min-aspect-ratio:3/4){
+    #menuTitle .pre{font-size:clamp(19px,5.4vh,30px)}
+    #menuTitle .boto{font-size:clamp(46px,13vh,76px)}
+    #menuPlaque{font-size:clamp(13.5px,3vh,19px);margin-top:7px}
+    #menuBtns{margin-top:12px;gap:7px;width:min(400px,52vw)}
+    .menuBtn{min-height:42px;font-size:clamp(16px,3.6vh,22px)}
+    #menuInfo{display:none}
+  }
 </style>
 </head>
-<body>
+<body class="menu-open">
 <div id="game"></div>
 <div id="underwater"></div>
 <div id="lensDrops"></div>
@@ -112,7 +250,7 @@
     <div>Ribeirinhas <b id="count">0/6</b> &nbsp;<span id="lives">♥♥♥</span></div>
     <div>Pontos <b id="score">0</b> · <span id="clock">☀ 6:00</span></div>
     <div id="energyWrap"><div id="energy"></div></div>
-    <div id="depthLine">Profundidade <b id="depthVal">superfície</b></div>
+    <div id="depthLine"><span id="depthLabel">Profundidade</span> <b id="depthVal">superfície</b></div>
   </div>
   <div class="plate" id="objective">
     <div class="big">Cumpra a lenda do boto</div>
@@ -129,7 +267,7 @@
     <input id="musicVol" type="range" min="0" max="100" value="55" aria-label="Volume da trilha sonora">
   </div>
 </div>
-<audio id="musicA" src="assets/o-encanto-do-boto.mp3" preload="metadata"></audio>
+<audio id="musicA" src="assets/o-encanto-do-boto.mp3" preload="auto"></audio>
 <audio id="musicB" src="assets/o-encanto-do-boto.mp3" preload="metadata"></audio>
 <div class="hud" id="danger">⚠ Pescador se aproximando!</div>
 <div class="hud" id="toast"></div>
@@ -150,16 +288,108 @@
     <button class="act" id="btnSing">♪ CANTAR<small>F</small></button>
   </div>
   <div class="row">
+    <button class="act" id="btnTransform" disabled>🎩 VIRAR HOMEM<small>chegue perto da margem · T</small></button>
+  </div>
+  <div class="row">
     <button class="act" id="btnJump">SALTAR<small>Espaço</small></button>
   </div>
 </div>
 
-<div id="card">
+<div id="card" class="hidden">
   <h1 id="cardTitle">O Boto Cor-de-Rosa</h1>
-  <p id="cardText">Você é o boto da lenda, nadando em primeira pessoa pelo <b>Encontro das Águas</b> — de um lado o rio escuro, do outro o rio barrento, correndo lado a lado sem se misturar. Encontre as <b>6 ribeirinhas</b> lavando roupa nos trapiches: chegue perto, <b>cante</b> com seus assobios e <b>salte</b> fora d'água para encantá-las — dizem que quem cai no encanto do boto volta para casa esperando um filho dele. Cumpra a lenda antes do pôr do sol. Cuidado: os <b>pescadores</b> querem te pegar na rede!</p>
-  <p class="keys">Arraste para olhar · WASD / setas nadam · Espaço salta · F canta · V troca a câmera · Shift turbo · C mergulha · E sobe. No celular, use os botões. Toque em MERGULHAR para descer e em SUBIR para voltar à superfície.</p>
+  <p id="cardText">Você é o boto da lenda, nadando em primeira pessoa pelo <b>Encontro das Águas</b> — de um lado o rio escuro, do outro o rio barrento, correndo lado a lado sem se misturar. Encontre as <b>6 ribeirinhas</b> lavando roupa nos trapiches: chegue perto, <b>cante</b> com seus assobios e <b>salte</b> fora d'água para encantá-las — dizem que quem cai no encanto do boto volta para casa esperando um filho dele. Cumpra a lenda antes do pôr do sol. Cuidado: os <b>pescadores</b> querem te pegar na rede! Encoste na margem e toque em <b>VIRAR HOMEM</b> para sair da água de <b>terno e cartola brancos</b>, caminhar e correr pelas margens; perto da água, você pode virar boto de novo. Em terra firme, porém, os pescadores <b>atiram de longe</b> — corra e não fique parado!</p>
+  <p class="keys">Arraste para olhar · WASD / setas nadam e caminham · Espaço salta/pula · F canta · T transforma (boto ⇄ homem de terno e cartola brancos) · V troca a câmera · Shift turbo/corre · C mergulha · E sobe. No celular, use os botões. Toque em MERGULHAR para descer e em SUBIR para voltar à superfície.</p>
   <p class="keys">Trilha sonora: ♪ <b>O Encanto do Boto</b> — começa ao mergulhar, em loop. Pausa e volume da música ficam no canto superior esquerdo.</p>
   <button id="startBtn">Mergulhar no rio</button>
+  <button id="cardMenuBtn" class="hidden" style="margin:10px 0 0 8px;padding:12px 24px;border-radius:99px;font-size:15px;min-height:52px">Voltar ao menu</button>
+</div>
+
+<!-- menu inicial, reproduzindo a arte "A Lenda do Boto — Um Conto Amazônico" -->
+<div id="menuScreen" role="dialog" aria-label="Menu inicial — A Lenda do Boto, Um Conto Amazônico">
+  <div id="menuShade"></div>
+  <div id="menuCol">
+    <div id="menuTitle">
+      <span class="pre">A Lenda do</span>
+      <span class="boto">Boto<svg viewBox="0 0 120 62" aria-hidden="true"><path fill="#ff8fb8" d="M6 8 L24 18 C36 10 48 6 58 6 L67 0 L71 8 C87 10 104 20 116 33 L103 36 C98 32 92 30 86 31 C90 38 92 46 91 54 C82 45 70 41 56 42 C40 43 28 38 20 28 L6 30 L14 19 Z"/><circle cx="97" cy="27" r="2.2" fill="#7a1038"/></svg></span>
+    </div>
+    <div id="menuPlaque">
+      <svg class="leafL" viewBox="0 0 60 34" aria-hidden="true"><path fill="#3f9e2c" d="M58 30 C40 34 16 28 2 8 C20 2 44 8 58 30Z"/><path fill="#57c73e" d="M58 30 C44 32 26 26 12 12 C28 8 46 14 58 30Z"/><path stroke="#2c701e" stroke-width="2" fill="none" d="M56 29 C40 24 22 17 6 9"/></svg>
+      Um Conto Amazônico
+      <svg class="leafR" viewBox="0 0 60 34" aria-hidden="true"><path fill="#3f9e2c" d="M58 30 C40 34 16 28 2 8 C20 2 44 8 58 30Z"/><path fill="#57c73e" d="M58 30 C44 32 26 26 12 12 C28 8 46 14 58 30Z"/><path stroke="#2c701e" stroke-width="2" fill="none" d="M56 29 C40 24 22 17 6 9"/></svg>
+    </div>
+    <nav id="menuBtns" aria-label="Opções do menu">
+      <svg class="vine" viewBox="0 0 44 420" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M30 0 C18 70 38 140 26 210 C16 280 36 350 28 420" stroke="#2c701e" stroke-width="4" fill="none"/>
+        <g fill="#43a832">
+          <path d="M28 26 C12 30 2 20 0 4 C16 2 27 10 28 26Z"/><path d="M30 78 C14 84 3 74 1 57 C17 54 29 62 30 78Z"/>
+          <path d="M27 132 C11 137 1 127 0 111 C15 108 26 116 27 132Z"/><path d="M28 188 C12 193 2 183 0 167 C16 164 27 172 28 188Z"/>
+          <path d="M26 244 C10 249 0 239 0 223 C15 220 25 228 26 244Z"/><path d="M28 300 C12 305 2 295 0 279 C16 276 27 284 28 300Z"/>
+          <path d="M28 356 C12 361 2 351 0 335 C16 332 27 340 28 356Z"/><path d="M29 408 C14 414 4 405 2 390 C17 386 28 393 29 408Z"/>
+        </g>
+        <g fill="#5cc945">
+          <path d="M29 50 C17 53 9 46 7 35 C19 33 27 39 29 50Z"/><path d="M28 160 C16 163 8 156 6 145 C18 143 26 149 28 160Z"/>
+          <path d="M27 272 C15 275 7 268 5 257 C17 255 25 261 27 272Z"/><path d="M29 382 C17 385 9 378 7 367 C19 365 27 371 29 382Z"/>
+        </g>
+      </svg>
+      <button class="menuBtn" id="menuPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8v16.4c0 .9 1 1.5 1.8 1L21 13a1.15 1.15 0 0 0 0-2L7.8 2.8C7 2.3 6 2.9 6 3.8Z"/></svg>Jogar</button>
+      <button class="menuBtn" id="menuLenda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.2C10.3 3.7 7.6 3 4.2 3.2c-.7 0-1.2.6-1.2 1.3v13.2c0 .8.7 1.4 1.5 1.3 2.7-.3 5 .2 6.5 1.4.3.3.7.4 1 .4s.7-.1 1-.4c1.5-1.2 3.8-1.7 6.5-1.4.8.1 1.5-.5 1.5-1.3V4.5c0-.7-.5-1.3-1.2-1.3C16.4 3 13.7 3.7 12 5.2Zm0 13.2c-1.5-1-3.6-1.5-6-1.4V5.6c2.4-.1 4.5.5 6 1.7v11.1Zm6-1.4c-2.4-.1-4.5.4-6 1.4V7.3c1.5-1.2 3.6-1.8 6-1.7V17Z"/></svg>A Lenda do Boto</button>
+      <button class="menuBtn" id="menuObjetivos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 11.2C19.6 7.9 16 5.6 12 5.6c-3.2 0-6.1 1.5-8.1 4L1.6 5.9c-.5-.8-1.7-.4-1.6.6l.7 5.5-.7 5.5c-.1 1 1.1 1.4 1.6.6l2.3-3.7c2 2.5 4.9 4 8.1 4 4 0 7.6-2.3 9.7-5.6.3-.5.3-1.1 0-1.6ZM16.4 10a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2Z"/></svg>Objetivos</button>
+      <button class="menuBtn" id="menuConfig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h4l.4-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6ZM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>Configurações</button>
+      <button class="menuBtn" id="menuSair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6v-2.4h5.6V6.4H13V4ZM10.6 7.2 15 11.6v.8l-4.4 4.4-1.7-1.7 2.3-2.3H3v-2.4h8.2L8.9 8.9l1.7-1.7Z"/></svg>Sair</button>
+    </nav>
+  </div>
+  <div id="menuInfo"><span class="infoI">i</span>Explore os rios da Amazônia, conheça sua fauna, viva a lenda e descubra os mistérios do boto cor-de-rosa.</div>
+  <div id="menuHint">♪ Toque para ouvir a introdução</div>
+
+  <div class="menuPanelWrap" id="panelLenda" role="dialog" aria-label="A Lenda do Boto">
+    <div class="menuPanel">
+      <h2>A Lenda do Boto</h2>
+      <p>Contam os ribeirinhos que, nas noites de festa às margens do rio, um boto cor-de-rosa sai das águas e se transforma num <b>homem bonito, de terno e cartola brancos</b> — a cartola esconde o orifício que ele tem no alto da cabeça, por onde respira.</p>
+      <p>Ele dança, conversa e encanta as moças da festa com seu jeito galante. Antes de o dia clarear, volta para o rio e vira boto outra vez, sem deixar rastro. Meses depois, quando uma moça aparecia esperando um filho sem pai conhecido, o povo já sabia dizer: <b>“é filho do boto”</b>.</p>
+      <p>Neste conto, você é o boto. Nade pelo <b>Encontro das Águas</b>, onde o rio escuro e o rio barrento correm lado a lado sem se misturar, cante e salte para encantar as ribeirinhas — e, encostando na margem, saia da água de terno e cartola brancos para caminhar entre elas. Mas cuidado: os pescadores conhecem a lenda… e estão de olho em você.</p>
+      <button class="menuBtn panelBack" data-close="panelLenda">Voltar</button>
+    </div>
+  </div>
+
+  <div class="menuPanelWrap" id="panelObjetivos" role="dialog" aria-label="Objetivos">
+    <div class="menuPanel">
+      <h2>Objetivos</h2>
+      <ul>
+        <li><b>Encante as 6 ribeirinhas</b> lavando roupa nos trapiches: chegue perto, <b>cante</b> (♪ / tecla F) e <b>salte</b> (Espaço) para completar o encanto.</li>
+        <li><b>Cumpra a lenda antes do pôr do sol</b> — o relógio no canto da tela marca o tempo que resta.</li>
+        <li><b>Coma os peixes</b> que pulam no rio para recuperar energia e ganhar pontos.</li>
+        <li><b>Fique longe dos pescadores:</b> na água eles jogam a rede; se você virar homem em terra firme, eles <b>atiram de longe</b> — corra e não fique parado.</li>
+        <li>Encoste na margem e toque em <b>VIRAR HOMEM</b> (tecla T) para sair de terno e cartola brancos; perto da água, vire boto de novo.</li>
+        <li>Arraste para olhar · WASD/setas nadam e caminham · Shift é turbo/corre · C mergulha · E sobe · V troca a câmera. No celular, use os botões.</li>
+      </ul>
+      <button class="menuBtn panelBack" data-close="panelObjetivos">Voltar</button>
+    </div>
+  </div>
+
+  <div class="menuPanelWrap" id="panelConfig" role="dialog" aria-label="Configurações">
+    <div class="menuPanel">
+      <h2>Configurações</h2>
+      <div class="cfgRow"><span>Som do jogo</span><button class="cfgToggle" id="cfgSound" aria-pressed="true">Ligado</button></div>
+      <div class="cfgRow"><span>Música — ♪ O Encanto do Boto</span><button class="cfgToggle" id="cfgMusic" aria-pressed="true">Ligada</button></div>
+      <div class="cfgRow"><span>Volume da música</span><input id="cfgVol" type="range" min="0" max="100" value="55" aria-label="Volume da música"></div>
+      <div class="cfgRow"><span>Câmera</span>
+        <span class="cfgSeg" id="cfgCam">
+          <button data-vista="0" aria-pressed="true">Perto</button>
+          <button data-vista="1" aria-pressed="false">Atrás</button>
+          <button data-vista="2" aria-pressed="false">Lado</button>
+        </span>
+      </div>
+      <button class="menuBtn panelBack" data-close="panelConfig">Voltar</button>
+    </div>
+  </div>
+
+  <div class="menuPanelWrap" id="panelSair" role="dialog" aria-label="Sair">
+    <div class="menuPanel" style="text-align:center">
+      <h2>O rio te espera…</h2>
+      <p>O boto mergulhou e a festa acabou por hoje. Para sair de verdade, feche esta aba ou janela — quando voltar, a lenda recomeça daqui.</p>
+      <button class="menuBtn panelBack" id="exitBack">Voltar ao menu</button>
+    </div>
+  </div>
 </div>
 
 <script src="assets/three.min.js"></script>
@@ -573,7 +803,8 @@ function house(x,z,rotY,wallColor){
   return g;
 }
 var houseColors=[0xf2d492,0xa8d8c8,0xf4a9a0,0x9fc6e8,0xf6e3b4,0xc8e6a0,0xf2b8d0];
-[[-52,96],[52,40],[-52,-30],[52,-105],[-52,-185],[52,-265],[-52,-330],[52,-370],[-52,250],[52,300],[-52,-430],[52,180]].forEach(function(p,i){
+var HOUSE_POS=[[-52,96],[52,40],[-52,-30],[52,-105],[-52,-185],[52,-265],[-52,-330],[52,-370],[-52,250],[52,300],[-52,-430],[52,180]];
+HOUSE_POS.forEach(function(p,i){
   house(p[0],p[1],p[0]<0?Math.PI/2+rr(-0.15,0.15):-Math.PI/2+rr(-0.15,0.15),houseColors[i%houseColors.length]);
 });
 
@@ -769,7 +1000,19 @@ function makeFisherman(shirtColor){
   blade.scale.set(0.55,1.5,0.16);blade.position.y=-1.0;paddle.add(blade);
   paddle.position.set(0,-0.58,0.1);paddle.rotation.x=0.5;
   armR.add(paddle);
-  g.userData={armL:armL,armR:armR,head:head};
+  /* rifle: carried low in the canoe, raised to aim when the boto is on land */
+  var rifle=new THREE.Group();
+  var stock=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.16,0.62),mat(0x6e4a2c,0.85));
+  stock.position.set(0,-0.03,-0.28);stock.rotation.x=0.18;rifle.add(stock);
+  var barrel=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,1.05,8),mat(0x2c2c32,0.35,0.7));
+  barrel.rotation.x=Math.PI/2;barrel.position.set(0,0.045,0.48);rifle.add(barrel);
+  var bodyR=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.11,0.42),mat(0x3a3a42,0.4,0.6));
+  bodyR.position.set(0,0.01,0.02);rifle.add(bodyR);
+  var scope=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.24,8),mat(0x1e1e24,0.3,0.6));
+  scope.rotation.x=Math.PI/2;scope.position.set(0,0.12,0.05);rifle.add(scope);
+  rifle.position.set(0,0.92,0.42);rifle.rotation.set(0.30,0,0.85);
+  g.add(rifle);
+  g.userData={armL:armL,armR:armR,head:head,rifle:rifle,paddle:paddle};
   return g;
 }
 var fishermen=[];
@@ -783,7 +1026,7 @@ var fishermen=[];
     new THREE.MeshStandardMaterial({color:0xcfc4a5,roughness:1,wireframe:true}));
   netRoll.rotation.x=Math.PI/2;netRoll.position.set(2.2,0.22,0);boat.add(netRoll);
   fishermen.push({boat:boat,man:man,x:cfg[0],z:cfg[1],homeX:cfg[0],homeZ:cfg[1],
-    heading:rnd()*6.28,speed:0,state:"patrol",throwCd:rr(2,5),phase:rnd()*6.28,idx:i});
+    heading:rnd()*6.28,speed:0,state:"patrol",throwCd:rr(2,5),shootCd:rr(2,4),aiming:false,phase:rnd()*6.28,idx:i});
 });
 
 /* thrown nets */
@@ -803,6 +1046,153 @@ function throwNet(from,to){
   g.position.set(from.x,2.2,from.z);
   scene.add(g);
   nets.push({g:g,sx:from.x,sz:from.z,tx:to.x,tz:to.z,t:0,dur:0.95});
+}
+
+
+/* ---------- o homem de terno e cartola brancos ---------- */
+function groundHeight(x,z){
+  var ax=Math.abs(x);
+  if(ax<26)return -0.7;
+  var side=x<0?-1:1,d=ax-26;
+  if(d<14)return -0.7+d*0.05;
+  var inland=clamp((d-14)/46,0,1);
+  return -0.7+Math.pow(inland,1.5)*17+Math.sin(z*0.05+(x-side*121)*0.1)*inland*1.6;
+}
+function makeManInWhite(){
+  var g=new THREE.Group();
+  var suit=mat(0xf7f3e8,0.62),suitShade=mat(0xe9e2d2,0.7),skin=mat(0xa06a42,0.6),
+      hairM=mat(0x1e140e,0.75),pink=mat(0xd64f7c,0.55),shoeM=mat(0x2a2320,0.45);
+  function add(mesh,x,y,z){mesh.position.set(x,y,z);mesh.castShadow=true;g.add(mesh);return mesh;}
+  /* jacket torso, slightly tapered, with tails at the back */
+  var torso=add(new THREE.Mesh(new THREE.CylinderGeometry(0.30,0.24,0.72,16),suit),0,1.28,0);
+  torso.scale.set(1.18,1,0.78);
+  var chest=add(new THREE.Mesh(new THREE.SphereGeometry(0.31,16,12),suit),0,1.58,0);
+  chest.scale.set(1.22,0.72,0.80);
+  var tails=add(new THREE.Mesh(new THREE.BoxGeometry(0.44,0.62,0.07),suitShade),0,0.92,-0.24);
+  tails.rotation.x=0.10;
+  /* shirt front + pink tie (the boto's colour) + lapels + buttons */
+  var shirt=add(new THREE.Mesh(new THREE.CylinderGeometry(0.20,0.15,0.58,12),mat(0xffffff,0.7)),0,1.34,0.10);
+  shirt.scale.set(0.85,1,0.62);
+  var tie=add(new THREE.Mesh(new THREE.BoxGeometry(0.085,0.46,0.035),pink),0,1.36,0.235);
+  tie.rotation.x=0.06;
+  add(new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),pink),0,1.60,0.235);
+  [-1,1].forEach(function(sd){
+    var lapel=add(new THREE.Mesh(new THREE.BoxGeometry(0.13,0.42,0.04),suitShade),sd*0.16,1.44,0.215);
+    lapel.rotation.z=sd*0.38;lapel.rotation.y=-sd*0.25;
+  });
+  [1.18,1.04].forEach(function(by){
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.028,8,8),mat(0xc9a86a,0.35,0.6)),0.10,by,0.225);
+  });
+  var pocket=add(new THREE.Mesh(new THREE.BoxGeometry(0.11,0.07,0.03),pink),-0.22,1.50,0.20);
+  pocket.rotation.z=0.2;
+  /* head, hair, face */
+  var head=add(new THREE.Mesh(new THREE.SphereGeometry(0.235,20,16),skin),0,1.90,0);
+  head.scale.set(0.92,1.06,0.96);
+  var hairCap=add(new THREE.Mesh(new THREE.SphereGeometry(0.245,20,16),hairM),0,1.97,-0.035);
+  hairCap.scale.set(0.95,1.0,0.97);
+  var face=add(new THREE.Mesh(new THREE.SphereGeometry(0.228,20,16),skin),0,1.88,0.045);
+  face.scale.set(0.88,1.0,0.92);
+  [-0.082,0.082].forEach(function(ex){
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.026,8,8),mat(0x201612,0.35)),ex,1.94,0.238);
+    var brow=add(new THREE.Mesh(new THREE.BoxGeometry(0.075,0.018,0.02),hairM),ex,2.005,0.235);
+    brow.rotation.z=ex<0?-0.12:0.12;
+    var ear=add(new THREE.Mesh(new THREE.SphereGeometry(0.05,8,8),skin),ex*2.55,1.90,0);
+    ear.scale.set(0.45,0.8,0.65);
+  });
+  var nose=add(new THREE.Mesh(new THREE.SphereGeometry(0.04,8,8),skin),0,1.87,0.255);
+  nose.scale.set(0.8,1.15,0.8);
+  var smile=add(new THREE.Mesh(new THREE.TorusGeometry(0.055,0.015,6,14,Math.PI),mat(0x8a4632,0.5)),0,1.80,0.238);
+  smile.rotation.z=Math.PI;
+  /* a cartola branca: tall white top hat with a pink band */
+  var hat=new THREE.Group();
+  var brim=new THREE.Mesh(new THREE.CylinderGeometry(0.40,0.40,0.035,24),suit);
+  brim.castShadow=true;hat.add(brim);
+  var crown=new THREE.Mesh(new THREE.CylinderGeometry(0.255,0.275,0.46,24),suit);
+  crown.position.y=0.24;crown.castShadow=true;hat.add(crown);
+  var band=new THREE.Mesh(new THREE.CylinderGeometry(0.283,0.29,0.11,24),pink);
+  band.position.y=0.075;hat.add(band);
+  var hatTop=new THREE.Mesh(new THREE.CylinderGeometry(0.255,0.255,0.03,24),suitShade);
+  hatTop.position.y=0.475;hat.add(hatTop);
+  hat.position.set(0,2.13,0.01);hat.rotation.z=0.055;hat.rotation.x=-0.04;
+  g.add(hat);
+  /* arms with white sleeves */
+  function arm(side){
+    var pivot=new THREE.Group();pivot.position.set(side*0.40,1.56,0);
+    var upper=new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.085,0.62,12),suit);
+    upper.position.y=-0.31;upper.castShadow=true;pivot.add(upper);
+    var cuff=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.095,0.09,12),mat(0xffffff,0.7));
+    cuff.position.y=-0.60;pivot.add(cuff);
+    var hand=new THREE.Mesh(new THREE.SphereGeometry(0.085,12,10),skin);
+    hand.position.y=-0.72;hand.scale.set(0.85,1.15,0.9);pivot.add(hand);
+    pivot.rotation.z=side*0.10;
+    g.add(pivot);return pivot;
+  }
+  /* legs in white trousers + dark shoes */
+  function leg(side){
+    var pivot=new THREE.Group();pivot.position.set(side*0.16,0.98,0);
+    var thigh=new THREE.Mesh(new THREE.CylinderGeometry(0.135,0.105,0.92,12),suit);
+    thigh.position.y=-0.46;thigh.castShadow=true;pivot.add(thigh);
+    var shoe=new THREE.Mesh(new THREE.SphereGeometry(0.13,12,10),shoeM);
+    shoe.scale.set(0.78,0.45,1.65);shoe.position.set(0,-0.93,0.09);shoe.castShadow=true;pivot.add(shoe);
+    g.add(pivot);return pivot;
+  }
+  g.userData={armL:arm(-1),armR:arm(1),legL:leg(-1),legR:leg(1),hat:hat,torso:torso,head:head,phase:0};
+  g.visible=false;
+  scene.add(g);
+  return g;
+}
+var homem=makeManInWhite();
+function animarHomem(dt){
+  var u=homem.userData;
+  var spd=Math.abs(player.speed);
+  var run=clamp((spd-4.7)/4.5,0,1);
+  u.phase+=dt*(2.2+spd*1.55)*(spd>0.25?1:0);
+  var swing=clamp(spd/4.7,0,1)*(0.55+run*0.35)*(reduced?0.6:1);
+  var s=Math.sin(u.phase);
+  u.legL.rotation.x=s*swing;
+  u.legR.rotation.x=-s*swing;
+  u.armL.rotation.x=-s*swing*0.85-run*0.25;
+  u.armR.rotation.x=s*swing*0.85-run*0.25;
+  u.armL.rotation.z=-0.10-run*0.14;
+  u.armR.rotation.z=0.10+run*0.14;
+  var bobY=spd>0.25?Math.abs(Math.cos(u.phase))*(0.045+run*0.05):Math.sin(perf*1.8)*0.012;
+  homem.position.set(player.x,player.y+bobY,player.z);
+  homem.rotation.y=player.yaw+Math.PI;
+  homem.rotation.x=run*0.16+(player.jumping?-0.12:0);
+  homem.rotation.z=player.roll*0.7;
+  u.hat.rotation.z=0.055+Math.sin(u.phase)*(0.02+run*0.05);
+  if(player.jumping){
+    u.legL.rotation.x=0.55;u.legR.rotation.x=-0.35;
+    u.armL.rotation.x=-2.5;u.armR.rotation.x=-2.2;
+  }
+}
+
+/* ---------- bullets (fishermen shooting at the man on land) ---------- */
+var bullets=[],muzzleFlashes=[];
+var bulletGeo=new THREE.CylinderGeometry(0.035,0.035,0.9,6);
+var bulletMat=new THREE.MeshBasicMaterial({color:0xffd98a});
+function fireBullet(f,dist){
+  var ffx=-Math.sin(f.heading),ffz=-Math.cos(f.heading);
+  var ox=f.x+ffx*1.8,oy=1.85,oz=f.z+ffz*1.8;
+  var pfx=-Math.sin(player.yaw),pfz=-Math.cos(player.yaw);
+  var spread=1.25+dist*0.040+(Math.abs(player.speed)>7?1.6:0);
+  function tri(){return (rnd()+rnd()-1)*spread;}
+  var lead=dist/52*0.55;
+  var tx=player.x+pfx*player.speed*lead+tri();
+  var ty=player.y+1.15+(rnd()+rnd()-1)*spread*0.55;
+  var tz=player.z+pfz*player.speed*lead+tri();
+  var dx=tx-ox,dy=ty-oy,dz=tz-oz;
+  var len=Math.hypot(dx,dy,dz)||1,spd=52;
+  var m=new THREE.Mesh(bulletGeo,bulletMat);
+  m.position.set(ox,oy,oz);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+    new THREE.Vector3(dx/len,dy/len,dz/len));
+  scene.add(m);
+  bullets.push({m:m,vx:dx/len*spd,vy:dy/len*spd,vz:dz/len*spd,life:2.4});
+  var flash=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffb84d,transparent:true,opacity:0.95,depthWrite:false}));
+  flash.scale.set(1.5,1.5,1);flash.position.set(ox,oy,oz);
+  scene.add(flash);muzzleFlashes.push({s:flash,t:0.09});
+  gunshotSound(dist);
 }
 
 /* ---------- fish pickups, birds, underwater life ---------- */
@@ -1158,6 +1548,20 @@ function successMelody(){
 function dangerDrum(){tone(150,95,0.3,"sine",0.42);tone(150,95,0.3,"sine",0.34,0.36);}
 function netSound(){noiseBurst(0.55,2000,0.20,0,"bandpass");tone(700,320,0.45,"sawtooth",0.07);}
 function caughtSound(){tone(320,110,0.7,"sawtooth",0.22);noiseBurst(0.8,800,0.36);}
+function gunshotSound(dist){
+  var vol=clamp(1.15-dist/85,0.18,0.85);
+  noiseBurst(0.30,850,0.55*vol);
+  noiseBurst(0.12,3400,0.34*vol,0,"bandpass");
+  tone(190,58,0.20,"square",0.20*vol);
+}
+function transformSound(toMan){
+  duckMusic(1.5);
+  if(toMan){[523,659,784,1047].forEach(function(f,i){tone(f,f,0.34,"triangle",0.24,i*0.11);});}
+  else{[1047,784,659,523].forEach(function(f,i){tone(f,f,0.34,"triangle",0.24,i*0.11);});}
+  tone(1600,2600,0.55,"sine",0.20,0.05);
+  noiseBurst(0.55,1800,0.16,0.05,"bandpass");
+}
+function bulletHitSound(){tone(340,105,0.55,"sawtooth",0.24);noiseBurst(0.5,700,0.34);}
 function fishSound(){tone(880,1320,0.18,"triangle",0.22);tone(1320,1760,0.22,"triangle",0.19,0.12);}
 function startAmbient(){
   if(ambientStarted||!AC)return;ambientStarted=true;
@@ -1195,6 +1599,21 @@ var musicEls=[document.getElementById("musicA"),document.getElementById("musicB"
 var musicGains=[null,null],musicIdx=0,musicStarted=false,musicWanted=false;
 var musicVol=0.55,musicDuck=1,musicDuckTimer=null,musicCross=null;
 var MUSIC_CROSS=3.0;
+/* menu mode loops only the instrumental introduction: in this track the
+   singer enters at ~16.1 s (measured on the file), so the loop crossfades
+   back to the start beginning at 13.1 s over 2.8 s — the old element is
+   silent and paused before the first vocal syllable. Clicking Jogar just
+   switches the mode and lets the same playback continue into the voice. */
+var musicMode="menu",menuExited=false;
+var MENU_LOOP_AT=13.1,MENU_LOOP_FADE=2.8,MENU_VOCAL_AT=16.08;
+function menuMusicAudible(){
+  return musicMode==="menu"&&musicStarted&&musicWanted&&!menuExited&&
+    AC&&AC.state==="running"&&!musicEls[musicIdx].paused;
+}
+function updateMenuHint(){
+  var h=document.getElementById("menuHint");if(!h)return;
+  h.classList.toggle("off",menuMusicAudible()||!musicWanted||menuExited);
+}
 function musicTarget(){return musicVol*0.85*musicDuck;}
 function ensureMusicGraph(){
   if(!AC||musicGains[0])return;
@@ -1224,7 +1643,10 @@ function scheduleMusicRetry(a){
   if(musicWanted&&a.paused&&!a.dataset.retried){
     a.dataset.retried="1";
     setTimeout(function(){
-      if(!musicWanted||!a.paused)return;
+      if(!musicWanted||!a.paused||menuExited)return;
+      if(musicMode==="menu"&&a.currentTime>=MENU_VOCAL_AT-0.2){
+        try{a.currentTime=0;}catch(e){}
+      }
       if(a.error){try{a.load();}catch(e){}}
       var p=null;
       try{p=a.play();}catch(e){}
@@ -1248,7 +1670,80 @@ function startMusic(){
     playMusicEl(musicIdx);
     rampMusicGain(musicIdx,musicTarget(),0.8);
   }
-  updateMusicBtn();
+  updateMusicBtn();updateMenuHint();
+}
+/* menu introduction: start (or resume) the loop. Only ever called after a
+   user gesture, or from the autoplay attempt once the context is running,
+   so the element never advances silently through a suspended context. */
+function startMenuMusic(){
+  if(menuExited||musicMode!=="menu")return;
+  unlockAudio();ensureMusicGraph();
+  if(!AC||AC.state!=="running"){updateMenuHint();return;}
+  musicWanted=true;
+  if(!musicStarted){
+    musicStarted=true;
+    musicEls.forEach(function(a){a.preload="auto";});
+    try{musicEls[musicIdx].currentTime=0;}catch(e){}
+    playMusicEl(musicIdx);
+    rampMusicGain(musicIdx,musicTarget(),1.4);
+  }else if(musicEls[musicIdx].paused&&!musicCross){
+    if(musicEls[musicIdx].currentTime>=MENU_VOCAL_AT-0.2){
+      try{musicEls[musicIdx].currentTime=0;}catch(e){}
+    }
+    playMusicEl(musicIdx);
+    rampMusicGain(musicIdx,musicTarget(),0.8);
+  }
+  updateMusicBtn();updateMenuHint();
+}
+/* best-effort autoplay on load: browsers that allow it start the intro
+   immediately; the rest keep the "toque para ouvir" hint and the first
+   touch/click/key anywhere on the menu starts it (see menu wiring). */
+function tryAutoplayMenuMusic(){
+  musicWanted=true;
+  var ctx=unlockAudio();
+  if(!ctx){updateMenuHint();return;}
+  ensureMusicGraph();
+  if(ctx.state==="running"){startMenuMusic();return;}
+  if(ctx.resume){
+    var p=ctx.resume();
+    if(p&&p.then)p.then(function(){
+      if(ctx.state==="running"&&musicMode==="menu"&&musicWanted)startMenuMusic();
+      updateMenuHint();
+    }).catch(function(){updateMenuHint();});
+  }
+  updateMenuHint();
+}
+/* returning to the menu: crossfade whatever is playing back to the
+   introduction loop; respects a music-off choice made earlier. */
+function enterMenuMusic(){
+  musicMode="menu";menuExited=false;
+  if(!musicWanted){updateMenuHint();return;}
+  unlockAudio();ensureMusicGraph();
+  if(!AC||AC.state!=="running"){updateMenuHint();return;}
+  if(!musicStarted){startMenuMusic();return;}
+  finishCrossfade();
+  var from=musicIdx,to=1-musicIdx;
+  if(musicEls[from].paused||musicEls[from].currentTime<MENU_LOOP_AT){
+    /* already inside the introduction (or paused): just keep/resume it */
+    if(musicEls[from].paused)playMusicEl(from);
+    rampMusicGain(from,musicTarget(),0.8);
+  }else{
+    musicIdx=to;
+    try{musicEls[to].currentTime=0;}catch(e){}
+    playMusicEl(to);
+    rampMusicGain(to,musicTarget(),1.4);
+    rampMusicGain(from,0,1.4);
+    musicCross={from:from,timer:setTimeout(finishCrossfade,1550)};
+  }
+  updateMusicBtn();updateMenuHint();
+}
+function pauseMusicForExit(){
+  menuExited=true;
+  finishCrossfade();
+  rampMusicGain(musicIdx,0,0.45);
+  var idx=musicIdx;
+  setTimeout(function(){if(menuExited)musicEls[idx].pause();updateMenuHint();},500);
+  updateMenuHint();
 }
 function finishCrossfade(){
   if(!musicCross)return;
@@ -1262,20 +1757,28 @@ function finishCrossfade(){
 }
 function toggleMusic(){
   unlockAudio();ensureMusicGraph();
-  if(!musicStarted){startMusic();return;}
+  if(!musicStarted){
+    if(musicMode==="menu")startMenuMusic();else startMusic();
+    if(typeof syncCfg==="function")syncCfg();
+    return;
+  }
   if(musicWanted){
     musicWanted=false;
     finishCrossfade();
     rampMusicGain(musicIdx,0,0.35);
     var idx=musicIdx;
-    setTimeout(function(){if(!musicWanted)musicEls[idx].pause();updateMusicBtn();},380);
+    setTimeout(function(){if(!musicWanted)musicEls[idx].pause();updateMusicBtn();updateMenuHint();},380);
   }else{
     musicWanted=true;
     updateMusicBtn();
+    if(musicMode==="menu"&&musicEls[musicIdx].currentTime>=MENU_VOCAL_AT-0.2){
+      try{musicEls[musicIdx].currentTime=0;}catch(e){}
+    }
     playMusicEl(musicIdx);
     rampMusicGain(musicIdx,musicTarget(),0.6);
   }
-  updateMusicBtn();
+  updateMusicBtn();updateMenuHint();
+  if(typeof syncCfg==="function")syncCfg();
 }
 function duckMusic(secs){
   if(!musicStarted)return;
@@ -1290,7 +1793,28 @@ function duckMusic(secs){
 setInterval(function(){
   if(!musicStarted||!musicWanted||musicCross)return;
   var a=musicEls[musicIdx];
-  if(a.paused||!isFinite(a.duration)||a.duration<=0)return;
+  if(a.paused)return;
+  if(musicMode==="menu"){
+    /* loop the instrumental introduction, never reaching the vocal */
+    if(a.currentTime>=MENU_VOCAL_AT-0.15){
+      /* safety net if the crossfade window was missed (throttled tab) */
+      try{a.currentTime=0;}catch(e){}
+      rampMusicGain(musicIdx,musicTarget(),0.5);
+      return;
+    }
+    if(a.currentTime>=MENU_LOOP_AT){
+      var mFrom=musicIdx,mTo=1-musicIdx;
+      musicIdx=mTo;
+      try{musicEls[mTo].currentTime=0;}catch(e){}
+      playMusicEl(mTo);
+      rampMusicGain(mTo,musicTarget(),MENU_LOOP_FADE);
+      rampMusicGain(mFrom,0,MENU_LOOP_FADE);
+      musicCross={from:mFrom,timer:setTimeout(finishCrossfade,MENU_LOOP_FADE*1000+120)};
+      updateMusicBtn();
+    }
+    return;
+  }
+  if(!isFinite(a.duration)||a.duration<=0)return;
   var remain=a.duration-a.currentTime;
   if(remain<=MUSIC_CROSS+0.25&&remain>0){
     var from=musicIdx,to=1-musicIdx;
@@ -1303,7 +1827,7 @@ setInterval(function(){
     musicCross={from:from,timer:setTimeout(finishCrossfade,fade*1000+150)};
     updateMusicBtn();
   }
-},250);
+},200);
 musicEls.forEach(function(a,i){
   a.addEventListener("ended",function(){
     /* fallback if the crossfade window was missed (throttled tab) */
@@ -1313,14 +1837,20 @@ musicEls.forEach(function(a,i){
       rampMusicGain(i,musicTarget(),0.8);
     }
   });
-  a.addEventListener("playing",function(){delete a.dataset.retried;updateMusicBtn();});
-  a.addEventListener("pause",updateMusicBtn);
+  a.addEventListener("playing",function(){delete a.dataset.retried;updateMusicBtn();updateMenuHint();});
+  a.addEventListener("pause",function(){updateMusicBtn();updateMenuHint();});
 });
 document.getElementById("musicBtn").addEventListener("click",toggleMusic);
-document.getElementById("musicVol").addEventListener("input",function(e){
-  musicVol=e.target.value/100;
+function setMusicVolume(v01){
+  musicVol=clamp(v01,0,1);
+  var pct=Math.round(musicVol*100);
+  document.getElementById("musicVol").value=pct;
+  var cfg=document.getElementById("cfgVol");if(cfg)cfg.value=pct;
   unlockAudio();ensureMusicGraph();
-  if(musicWanted)rampMusicGain(musicIdx,musicTarget(),0.12);
+  if(musicWanted&&!menuExited)rampMusicGain(musicIdx,musicTarget(),0.12);
+}
+document.getElementById("musicVol").addEventListener("input",function(e){
+  setMusicVolume(e.target.value/100);
 });
 /* resume on any later touch and when the page becomes visible again */
 document.addEventListener("pointerdown",function(e){
@@ -1333,12 +1863,16 @@ document.addEventListener("touchend",function(){if(AC&&AC.state!=="running")unlo
 document.addEventListener("visibilitychange",function(){
   if(document.hidden)return;
   if(AC&&AC.state!=="running")unlockAudio();
-  if(musicStarted&&musicWanted&&musicEls[musicIdx].paused&&!musicCross)startMusic();
+  if(musicStarted&&musicWanted&&musicEls[musicIdx].paused&&!musicCross&&!menuExited){
+    if(musicMode==="menu")startMenuMusic();else startMusic();
+  }
 });
 
 /* ---------- game state ---------- */
 var state="menu";
-var player={x:3.2,z:132,yaw:0.05,pitch:-0.15,y:0.72,vy:0,jumping:false,depth:0,depthM:0,depthVel:0,stayDepth:null,speed:0,roll:0};
+camera.position.set(3.2,0.72,132);
+var player={x:3.2,z:132,yaw:0.05,pitch:-0.15,y:0.72,vy:0,jumping:false,depth:0,depthM:0,depthVel:0,stayDepth:null,speed:0,roll:0,
+  form:"boto",landSide:1,groundY:0,jumpY:0};
 var lives=3,score=0,energy=100,encantadas=0,timeLeft=360,elapsed=0;
 var singCd=0,caughtTimer=0,invuln=0,dangerCd=0,wakeTimer=0,bubbleTimer=0,perf=0,lensDropT=0,wasUnder=false,soundLabelCache='';
 var keys={},held={};
@@ -1351,9 +1885,14 @@ function toast(msg,ms){
 }
 function resetGame(){
   player.x=3.2;player.z=132;player.yaw=0.05;player.pitch=-0.15;player.y=0.72;player.vy=0;player.jumping=false;player.depth=0;player.depthM=0;player.depthVel=0;player.stayDepth=null;
+  player.form="boto";player.landSide=1;player.groundY=0;player.jumpY=0;player.speed=0;player.roll=0;
+  homem.visible=false;boto.visible=true;document.body.classList.remove("homem");
+  bullets.forEach(function(b){scene.remove(b.m);});bullets=[];
+  muzzleFlashes.forEach(function(fl){scene.remove(fl.s);});muzzleFlashes=[];
+  refreshTransformBtn(true);
   lives=3;score=0;energy=100;encantadas=0;timeLeft=360;elapsed=0;caughtTimer=0;invuln=0;
   targets.forEach(function(t){t.done=false;t.sungAt=-99;t.jumpedAt=-99;t.ring.material.color.set(0xff9ebb);t.ring.material.opacity=0.55;});
-  fishermen.forEach(function(f){f.x=f.homeX;f.z=f.homeZ;f.state="patrol";f.throwCd=rr(2,5);});
+  fishermen.forEach(function(f){f.x=f.homeX;f.z=f.homeZ;f.state="patrol";f.throwCd=rr(2,5);f.shootCd=rr(2,4);f.aiming=false;});
   nets.forEach(function(n){scene.remove(n.g);});nets=[];
   updateHUD();
 }
@@ -1364,20 +1903,95 @@ function updateHUD(){
   el("energy").style.width=clamp(energy,0,100)+"%";
   var m=Math.floor(Math.max(0,timeLeft)/60),s=Math.floor(Math.max(0,timeLeft)%60);
   el("clock").textContent=(timeLeft>70?"☀ ":"🌇 ")+m+":"+(s<10?"0":"")+s;
-  el("depthVal").textContent=player.depthM<0.25?"superfície":player.depthM.toFixed(1).replace(".",",")+" m";
+  if(player.form==="homem"){
+    el("depthLabel").textContent="Forma";
+    el("depthVal").textContent="🎩 homem de branco";
+  }else{
+    el("depthLabel").textContent="Profundidade";
+    el("depthVal").textContent=player.depthM<0.25?"superfície":player.depthM.toFixed(1).replace(".",",")+" m";
+  }
 }
 function endGame(won){
   state=won?"won":"lost";document.body.classList.remove("playing");
   el("cardTitle").textContent=won?"A lenda se cumpriu!":"O rio escureceu…";
   el("cardText").innerHTML=won
     ?"As <b>6 ribeirinhas</b> caíram no encanto do seu canto e dos seus saltos — e pelo rio inteiro se espalhou a história dos filhos do boto cor-de-rosa. Pontuação final: <b>"+score+"</b>."
-    :(lives<=0?"Os pescadores te pegaram na rede. O boto escapou rio abaixo para tentar outra noite…":"O sol se pôs e as ribeirinhas voltaram para casa. A lenda se cumpriu com <b>"+encantadas+" de 6</b>. Pontuação: <b>"+score+"</b>.");
+    :(lives<=0?"Os pescadores venceram desta vez — rede no rio, tiros na margem. O boto escapou para tentar outra noite…":"O sol se pôs e as ribeirinhas voltaram para casa. A lenda se cumpriu com <b>"+encantadas+" de 6</b>. Pontuação: <b>"+score+"</b>.");
   el("startBtn").textContent="Nadar de novo";
+  el("cardMenuBtn").classList.remove("hidden");
   el("card").classList.remove("hidden");
   if(won)successMelody();
 }
 
 /* ---------- actions ---------- */
+function nearShore(){return Math.abs(player.x)>29.5&&player.depthM<0.5&&!player.jumping;}
+function nearWater(){return player.form==="homem"&&Math.abs(player.x)<51;}
+function canTransform(){
+  return state==="playing"&&caughtTimer<=0&&(player.form==="boto"?nearShore():nearWater());
+}
+var transformBtnCache="";
+function refreshTransformBtn(force){
+  var b=el("btnTransform");if(!b)return;
+  var can=canTransform();
+  var html=player.form==="boto"
+    ?(can?"🎩 VIRAR HOMEM<small>terno e cartola brancos · T</small>"
+         :"🎩 VIRAR HOMEM<small>chegue perto da margem · T</small>")
+    :(can?"🐬 VIRAR BOTO<small>voltar para a água · T</small>"
+         :"🐬 VIRAR BOTO<small>aproxime-se da água · T</small>");
+  var key=html+"|"+can;
+  if(force||key!==transformBtnCache){
+    transformBtnCache=key;b.innerHTML=html;b.disabled=!can;
+  }
+}
+function updateFormUI(){
+  var isMan=player.form==="homem";
+  document.body.classList.toggle("homem",isMan);
+  el("btnJump").innerHTML=isMan?"PULAR<small>Espaço</small>":"SALTAR<small>Espaço</small>";
+  el("btnBoost").innerHTML=isMan?"CORRER<small>segurar · Shift</small>":"TURBO<small>segurar · Shift</small>";
+  el("btnFwd").setAttribute("aria-label",isMan?"Caminhar para a frente":"Nadar mais rápido");
+  refreshTransformBtn(true);
+  updateHUD();
+}
+function doTransform(){
+  if(state!=="playing")return;
+  if(!canTransform()){
+    toast(player.form==="boto"
+      ?"Para virar homem, nade até bem perto da margem, na superfície."
+      :"Para virar boto, aproxime-se da água.",2600);
+    return;
+  }
+  unlockAudio();
+  var side=player.form==="boto"?(player.x<0?-1:1):player.landSide;
+  if(player.form==="boto"){
+    player.form="homem";player.landSide=side;
+    player.x=side*46.5;player.speed=0;player.vy=0;player.jumping=false;player.jumpY=0;
+    player.depth=0;player.depthM=0;player.depthVel=0;player.stayDepth=null;
+    player.groundY=groundHeight(player.x,player.z);
+    player.y=player.groundY;
+    player.yaw=-side*Math.PI/2; /* face inland */
+    player.pitch=-0.10;
+    fishermen.forEach(function(f){f.shootCd=Math.max(f.shootCd,1.7+f.idx*1.15);});
+    burstSplash(side*40,player.z,1.3,44);
+    burstHearts(player.x,player.y+1.6,player.z,26);
+    burstNotes(player.x,player.y+1.9,player.z,12);
+    sonarRing(side*40,player.z,0xffb7c9);
+    transformSound(true);
+    toast("🎩 Você saiu da água: homem de terno e cartola brancos! Caminhe com ▲/W e corra com CORRER/Shift. Cuidado: pescadores atiram em terra!",4200);
+  }else{
+    player.form="boto";
+    player.x=side*33.5;player.y=0.72;player.speed=3.2;player.vy=0;player.jumping=false;player.jumpY=0;
+    player.depth=0;player.depthM=0;player.depthVel=0;player.stayDepth=null;
+    player.yaw=side*Math.PI/2; /* face back to the river */
+    player.pitch=-0.15;
+    burstSplash(player.x,player.z,1.5,52);
+    burstHearts(player.x,1.4,player.z,20);
+    sonarRing(player.x,player.z,0x9fe8ff);
+    transformSound(false);
+    splashSound(0.9);
+    toast("🐬 Boto de novo! Nade, cante e salte para cumprir a lenda.",3200);
+  }
+  updateFormUI();
+}
 function doSing(){
   if(state!=="playing"||singCd>0)return;
   singCd=1.15;
@@ -1385,7 +1999,7 @@ function doSing(){
   whistleSong();
   sonarRing(player.x,player.z,0x9fe8ff);
   setTimeout(function(){sonarRing(player.x,player.z,0xffb7c9);},260);
-  burstNotes(player.x,1.1,player.z,12);
+  burstNotes(player.x,player.form==="homem"?player.y+1.9:1.1,player.z,12);
   if(rig)rig.canto=1.6;
   var near=nearestTarget();
   if(near&&near.dist<26&&!near.t.done){
@@ -1399,6 +2013,18 @@ function doSing(){
 }
 function doJump(){
   if(state!=="playing"||player.jumping||caughtTimer>0)return;
+  if(player.form==="homem"){
+    player.jumping=true;player.vy=5.6;player.jumpY=Math.max(player.jumpY,0.02);
+    duckMusic(0.7);
+    tone(700,1150,0.3,"sine",0.14);
+    var nearM=nearestTarget();
+    if(nearM&&nearM.dist<28&&!nearM.t.done){
+      nearM.t.jumpedAt=elapsed;
+      if(elapsed-nearM.t.sungAt<10)charm(nearM.t);
+      else toast("Ela viu você pular na margem! Cante (♪) perto dela para completar o encanto!",2600);
+    }
+    return;
+  }
   if(player.depthM>0.45){
     player.stayDepth=0;player.depthVel=-2.3;
     toast("Subindo rápido para respirar — salte ao chegar à superfície!",1800);
@@ -1467,12 +2093,14 @@ function bindHold(id,name,onTap){
 bindHold("btnLeft","left");bindHold("btnRight","right");bindHold("btnFwd","fwd");
 bindHold("btnBoost","boost");bindHold("btnDive","dive");bindHold("btnUp","up");
 bindHold("btnJump","jump",function(){unlockAudio();doJump();});
+el("btnTransform").addEventListener("click",function(e){e.currentTarget.blur();unlockAudio();doTransform();});
 bindHold("btnSing","sing",function(){unlockAudio();doSing();});
 window.addEventListener("keydown",function(e){
   if(!e.repeat)unlockAudio();
   keys[e.code]=true;
   if(e.code==="Space"){e.preventDefault();if(!e.repeat)doJump();}
   if(e.code==="KeyF"&&!e.repeat)doSing();
+  if(e.code==="KeyT"&&!e.repeat)doTransform();
   if(e.code==="KeyC"&&!e.repeat)pressStart("dive");
   if(e.code==="KeyE"&&!e.repeat)pressStart("up");
   if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.code)>=0)e.preventDefault();
@@ -1496,14 +2124,127 @@ window.addEventListener("pointermove",function(e){
 });
 window.addEventListener("pointerup",function(){dragging=false;});
 window.addEventListener("pointercancel",function(){dragging=false;});
-el("startBtn").addEventListener("click",function(){
-  unlockAudio();startAmbient();startMusic();
+function startGame(){
+  unlockAudio();startAmbient();
+  /* the menu introduction hands over to the full track: same playback,
+     now allowed to continue past the intro into the singer's part */
+  musicMode="game";menuExited=false;
+  finishCrossfade();
+  if(musicStarted&&musicWanted&&musicEls[musicIdx].paused)playMusicEl(musicIdx);
+  if(musicWanted)rampMusicGain(musicIdx,musicTarget(),0.8);
+  if(musicWanted)startMusic();
   resetGame();
-  state="playing";document.body.classList.add("playing");
+  state="playing";
+  document.body.classList.add("playing");
+  document.body.classList.remove("menu-open");
+  el("menuScreen").classList.add("gone");
+  el("menuScreen").setAttribute("aria-hidden","true");
   el("card").classList.add("hidden");
-  toast("Siga a seta dourada até a primeira ribeirinha!",3800);
+  updateMenuHint();
+  toast("Siga a seta dourada até a primeira ribeirinha! Na margem, vire o homem de terno e cartola brancos (T).",4200);
   whistleSong();
+}
+el("startBtn").addEventListener("click",startGame);
+function backToMenu(){
+  state="menu";
+  document.body.classList.remove("playing");
+  document.body.classList.add("menu-open");
+  el("card").classList.add("hidden");
+  el("menuScreen").classList.remove("gone");
+  el("menuScreen").removeAttribute("aria-hidden");
+  closeMenuPanels();
+  enterMenuMusic();
+}
+el("cardMenuBtn").addEventListener("click",function(){unlockAudio();backToMenu();});
+
+/* ---------- menu inicial: botões, painéis e configurações ---------- */
+function closeMenuPanels(){
+  ["panelLenda","panelObjetivos","panelConfig","panelSair"].forEach(function(id){
+    el(id).classList.remove("open");
+  });
+}
+function openMenuPanel(id){
+  closeMenuPanels();
+  el(id).classList.add("open");
+  var back=el(id).querySelector(".panelBack");
+  if(back)back.focus();
+}
+el("menuPlay").addEventListener("click",startGame);
+el("menuLenda").addEventListener("click",function(){openMenuPanel("panelLenda");});
+el("menuObjetivos").addEventListener("click",function(){openMenuPanel("panelObjetivos");});
+el("menuConfig").addEventListener("click",function(){syncCfg();openMenuPanel("panelConfig");});
+el("menuSair").addEventListener("click",function(){
+  openMenuPanel("panelSair");
+  pauseMusicForExit();
 });
+el("exitBack").addEventListener("click",function(){
+  closeMenuPanels();
+  menuExited=false;
+  enterMenuMusic();
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-close]"),function(b){
+  b.addEventListener("click",function(){el(b.getAttribute("data-close")).classList.remove("open");});
+});
+Array.prototype.forEach.call(document.querySelectorAll(".menuPanelWrap"),function(w){
+  w.addEventListener("pointerdown",function(e){
+    if(e.target===w&&w.id!=="panelSair")w.classList.remove("open");
+  });
+});
+window.addEventListener("keydown",function(e){
+  if(e.code==="Escape"&&document.body.classList.contains("menu-open")&&!menuExited)closeMenuPanels();
+});
+function syncCfg(){
+  var s=el("cfgSound"),m=el("cfgMusic");
+  s.textContent=muted?"Desligado":"Ligado";
+  s.setAttribute("aria-pressed",muted?"false":"true");
+  m.textContent=musicWanted?"Ligada":"Desligada";
+  m.setAttribute("aria-pressed",musicWanted?"true":"false");
+  el("cfgVol").value=Math.round(musicVol*100);
+  Array.prototype.forEach.call(el("cfgCam").querySelectorAll("button"),function(b){
+    b.setAttribute("aria-pressed",Number(b.getAttribute("data-vista"))===vista?"true":"false");
+  });
+}
+el("cfgSound").addEventListener("click",function(){
+  unlockAudio();
+  muted=!muted;
+  if(master)master.gain.value=muted?0:0.95;
+  soundLabelCache="";
+  syncCfg();
+});
+el("cfgMusic").addEventListener("click",function(){
+  if(musicWanted){
+    musicWanted=false;
+    finishCrossfade();
+    rampMusicGain(musicIdx,0,0.35);
+    var idx=musicIdx;
+    setTimeout(function(){if(!musicWanted)musicEls[idx].pause();updateMusicBtn();updateMenuHint();},380);
+    updateMusicBtn();updateMenuHint();
+  }else{
+    musicWanted=true;
+    if(musicMode==="menu")startMenuMusic();else{unlockAudio();startMusic();}
+  }
+  syncCfg();
+});
+el("cfgVol").addEventListener("input",function(e){setMusicVolume(e.target.value/100);});
+Array.prototype.forEach.call(el("cfgCam").querySelectorAll("button"),function(b){
+  b.addEventListener("click",function(){
+    vista=Number(b.getAttribute("data-vista"));
+    el("camBtn").textContent="🎥 "+VISTAS[vista].nome;
+    syncCfg();
+  });
+});
+/* first touch/click/key anywhere on the menu starts the introduction if
+   autoplay was blocked — no specific button required */
+function menuFirstGesture(){
+  if(!document.body.classList.contains("menu-open")||menuExited)return;
+  if(musicWanted&&!menuMusicAudible())startMenuMusic();
+}
+document.addEventListener("pointerdown",menuFirstGesture,true);
+document.addEventListener("touchend",menuFirstGesture,true);
+document.addEventListener("keydown",menuFirstGesture,true);
+/* try to have the introduction playing from the moment the menu opens */
+tryAutoplayMenuMusic();
+syncCfg();
 el("soundBtn").addEventListener("click",function(){
   unlockAudio();
   muted=!muted;
@@ -1549,8 +2290,9 @@ function drawMinimap(){
   mm.save();
   mm.translate(px(player.x),pz(player.z));
   mm.rotate(-player.yaw);
-  mm.fillStyle="#fff";
+  mm.fillStyle=player.form==="homem"?"#ffffff":"#fff";
   mm.beginPath();mm.moveTo(0,-10);mm.lineTo(6,7);mm.lineTo(0,3);mm.lineTo(-6,7);mm.closePath();mm.fill();
+  if(player.form==="homem"){mm.fillStyle="#d64f7c";mm.fillRect(-6,-3,12,4);}
   mm.strokeStyle="#d64f7c";mm.lineWidth=2;mm.stroke();
   mm.restore();
   mm.fillStyle="rgba(255,255,255,.9)";mm.font="bold 15px sans-serif";mm.textAlign="center";
@@ -1574,79 +2316,114 @@ function animate(){
     if(caughtTimer>0)caughtTimer-=dt;
 
     /* --- movement --- */
+    var isMan=player.form==="homem";
     var turn=0;
     if(keys.KeyA||keys.ArrowLeft||held.left)turn+=1;
     if(keys.KeyD||keys.ArrowRight||held.right)turn-=1;
-    if(playing)player.yaw+=turn*dt*1.55;
-    var wantBoost=(keys.ShiftLeft||keys.ShiftRight||held.boost)&&energy>1&&caughtTimer<=0;
+    if(playing)player.yaw+=turn*dt*(isMan?2.0:1.55);
     var fwdInput=(keys.KeyW||keys.ArrowUp||held.fwd)?1:0;
     var backInput=(keys.KeyS||keys.ArrowDown)?1:0;
+    var wantBoost=(keys.ShiftLeft||keys.ShiftRight||held.boost)&&energy>1&&caughtTimer<=0
+      &&(!isMan||fwdInput>0);
     var targetSpeed=0;
     if(playing){
-      targetSpeed=4.2+fwdInput*4.6-backInput*5.4;
-      if(wantBoost){targetSpeed=15.5;energy=Math.max(0,energy-dt*17);}
-      else energy=clamp(energy+dt*3.2,0,100);
-      targetSpeed*=1-player.depth*0.22;
-      if(caughtTimer>0)targetSpeed=1.1;
+      if(isMan){
+        /* on foot: stand, walk, or run (CORRER/Shift) along the banks */
+        if(fwdInput)targetSpeed=wantBoost?9.4:4.7;
+        else if(backInput)targetSpeed=-2.7;
+        if(wantBoost&&fwdInput)energy=Math.max(0,energy-dt*11);
+        else energy=clamp(energy+dt*(fwdInput?2.2:4.5),0,100);
+        if(caughtTimer>0)targetSpeed*=0.35;
+      }else{
+        targetSpeed=4.2+fwdInput*4.6-backInput*5.4;
+        if(wantBoost){targetSpeed=15.5;energy=Math.max(0,energy-dt*17);}
+        else energy=clamp(energy+dt*3.2,0,100);
+        targetSpeed*=1-player.depth*0.22;
+        if(caughtTimer>0)targetSpeed=1.1;
+      }
     }else if(state==="menu"){
       targetSpeed=2.2;
       player.yaw+=Math.sin(perf*0.22)*dt*0.06;
       if(player.z<60)player.yaw+=dt*0.25;
       if(player.z>190)player.yaw-=dt*0.25;
     }
-    player.speed=lerp(player.speed,targetSpeed,1-Math.pow(0.12,dt));
+    player.speed=lerp(player.speed,targetSpeed,1-Math.pow(isMan?0.0005:0.12,dt));
     var fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);
     player.x+=fx*player.speed*dt;
     player.z+=fz*player.speed*dt;
-    /* banks + ends */
-    if(player.x<-36){player.x=-36;player.yaw-=dt*1.4;}
-    if(player.x>36){player.x=36;player.yaw+=dt*1.4;}
     player.z=clamp(player.z,-435,435);
-    islands.forEach(function(isl){
-      var dx=player.x-isl.x,dz=(player.z-isl.z)/1.7;
-      var d=Math.hypot(dx,dz);
-      if(d<isl.r&&d>0.01){player.x=isl.x+dx/d*isl.r;player.z=isl.z+dz/d*isl.r*1.7;}
-    });
-    /* depth: hold to swim down/up, tap to glide to a held depth,
-       otherwise gentle buoyancy brings the boto back to breathe */
-    if(playing&&!player.jumping){
-      var wantVel;
-      if(held.dive)wantVel=1.65;
-      else if(held.up)wantVel=-1.85;
-      else if(player.stayDepth!=null)wantVel=clamp((player.stayDepth-player.depthM)*1.5,-1.5,1.5);
-      else wantVel=player.depthM>0.02?-0.32:0;
-      player.depthVel=lerp(player.depthVel,wantVel,1-Math.pow(0.02,dt));
-      player.depthM=clamp(player.depthM+player.depthVel*dt,0,2.55);
-      if(player.depthM<=0&&player.depthVel<0)player.depthVel=0;
-      if(player.depthM>=2.55&&player.depthVel>0)player.depthVel=0;
-      if(player.stayDepth!=null&&!held.dive&&!held.up)
-        player.stayDepth=Math.max(0,player.stayDepth-dt*0.045); /* slow buoyancy */
-      if(player.stayDepth!=null&&Math.abs(player.stayDepth-player.depthM)<0.03&&!held.dive&&!held.up)
-        player.depthVel*=0.6;
-    }else if(!playing){
-      player.depthM=lerp(player.depthM,0,dt*1.5);player.depthVel=0;
-    }
-    player.depth=clamp(player.depthM/2.3,0,1);
-    /* jump physics */
-    var bob=reduced?0.03:Math.sin(perf*2.1)*0.10+Math.sin(perf*3.7)*0.035;
-    if(player.jumping){
-      player.vy-=14.5*dt;
-      player.y+=player.vy*dt;
-      if(player.y<=0.72&&player.vy<0){
-        player.y=0.72;player.jumping=false;
-        exhale();
-        splashSound(1.0);
-        burstSplash(player.x,player.z,1.5,58);
-        sonarRing(player.x,player.z,0xffffff);
-        score+=15;updateHUD();
+    if(isMan){
+      /* stay on his bank: shallow edge toward the water, forest inland */
+      if(player.landSide>0)player.x=clamp(player.x,42.8,94);
+      else player.x=clamp(player.x,-94,-42.8);
+      HOUSE_POS.forEach(function(hp){
+        var hdx=player.x-hp[0],hdz=player.z-hp[1],hd=Math.hypot(hdx,hdz);
+        if(hd<3.4&&hd>0.01){player.x=hp[0]+hdx/hd*3.4;player.z=hp[1]+hdz/hd*3.4;}
+      });
+      player.groundY=groundHeight(player.x,player.z)+0.10;
+      if(player.jumping){
+        player.vy-=17.5*dt;
+        player.jumpY+=player.vy*dt;
+        if(player.jumpY<=0&&player.vy<0){
+          player.jumpY=0;player.jumping=false;
+          noiseBurst(0.16,500,0.16);
+          for(var di=0;di<10;di++)
+            spawn(splash,player.x+rr(-0.4,0.4),player.groundY+0.12,player.z+rr(-0.4,0.4),
+              rr(-0.8,0.8),rr(0.4,1.1),rr(-0.8,0.8),rr(0.3,0.6));
+        }
       }
+      player.y=player.groundY+player.jumpY;
+      player.depth=0;player.depthM=0;player.depthVel=0;
     }else{
-      player.y=0.72-player.depthM+bob*(1-player.depth);
+      /* banks + ends */
+      if(player.x<-36){player.x=-36;player.yaw-=dt*1.4;}
+      if(player.x>36){player.x=36;player.yaw+=dt*1.4;}
+      islands.forEach(function(isl){
+        var dx=player.x-isl.x,dz=(player.z-isl.z)/1.7;
+        var d=Math.hypot(dx,dz);
+        if(d<isl.r&&d>0.01){player.x=isl.x+dx/d*isl.r;player.z=isl.z+dz/d*isl.r*1.7;}
+      });
+      /* depth: hold to swim down/up, tap to glide to a held depth,
+         otherwise gentle buoyancy brings the boto back to breathe */
+      if(playing&&!player.jumping){
+        var wantVel;
+        if(held.dive)wantVel=1.65;
+        else if(held.up)wantVel=-1.85;
+        else if(player.stayDepth!=null)wantVel=clamp((player.stayDepth-player.depthM)*1.5,-1.5,1.5);
+        else wantVel=player.depthM>0.02?-0.32:0;
+        player.depthVel=lerp(player.depthVel,wantVel,1-Math.pow(0.02,dt));
+        player.depthM=clamp(player.depthM+player.depthVel*dt,0,2.55);
+        if(player.depthM<=0&&player.depthVel<0)player.depthVel=0;
+        if(player.depthM>=2.55&&player.depthVel>0)player.depthVel=0;
+        if(player.stayDepth!=null&&!held.dive&&!held.up)
+          player.stayDepth=Math.max(0,player.stayDepth-dt*0.045); /* slow buoyancy */
+        if(player.stayDepth!=null&&Math.abs(player.stayDepth-player.depthM)<0.03&&!held.dive&&!held.up)
+          player.depthVel*=0.6;
+      }else if(!playing){
+        player.depthM=lerp(player.depthM,0,dt*1.5);player.depthVel=0;
+      }
+      player.depth=clamp(player.depthM/2.3,0,1);
+      /* jump physics */
+      var bob=reduced?0.03:Math.sin(perf*2.1)*0.10+Math.sin(perf*3.7)*0.035;
+      if(player.jumping){
+        player.vy-=14.5*dt;
+        player.y+=player.vy*dt;
+        if(player.y<=0.72&&player.vy<0){
+          player.y=0.72;player.jumping=false;
+          exhale();
+          splashSound(1.0);
+          burstSplash(player.x,player.z,1.5,58);
+          sonarRing(player.x,player.z,0xffffff);
+          score+=15;updateHUD();
+        }
+      }else{
+        player.y=0.72-player.depthM+bob*(1-player.depth);
+      }
     }
-    player.roll=lerp(player.roll,turn*0.14+(player.jumping?Math.sin(perf*3)*0.05:0)
-      +(reduced?0:Math.sin(perf*1.7)*0.02*player.depth),1-Math.pow(0.01,dt));
-    var underNow=player.y<0.05;
-    if(playing&&underNow!==wasUnder&&!player.jumping){
+    player.roll=lerp(player.roll,turn*(isMan?0.06:0.14)+(player.jumping&&!isMan?Math.sin(perf*3)*0.05:0)
+      +(reduced||isMan?0:Math.sin(perf*1.7)*0.02*player.depth),1-Math.pow(0.01,dt));
+    var underNow=!isMan&&player.y<0.05;
+    if(playing&&!isMan&&underNow!==wasUnder&&!player.jumping){
       burstSplash(player.x,player.z,0.9,34);
       splashSound(0.75);
       if(!underNow){exhale();lensDropT=1;}
@@ -1656,41 +2433,69 @@ function animate(){
     wasUnder=underNow;
     lensDropT=Math.max(0,lensDropT-dt*0.45);
     el("lensDrops").style.opacity=lensDropT*0.9;
+    refreshTransformBtn(false);
 
-    /* camera */
+    /* camera: first person as the boto, third person behind the man */
     var shake=caughtTimer>0&&!reduced?Math.sin(perf*38)*0.05:0;
-    camera.position.set(player.x+shake,player.y,player.z);
-    var jumpPitch=player.jumping?clamp(player.vy*0.045,-0.42,0.42):0;
-    var swimPitch=clamp(-player.depthVel*0.13,-0.30,0.30);
+    if(isMan){
+      var camDist=6.2;
+      var camH=clamp(3.25-player.pitch*2.2,2.1,5.2);
+      var rightX=Math.cos(player.yaw),rightZ=-Math.sin(player.yaw);
+      camTarget.set(player.x-fx*camDist+rightX*1.55+shake,
+        player.groundY+camH+player.jumpY*0.55,
+        player.z-fz*camDist+rightZ*1.55);
+      var camGround=groundHeight(camTarget.x,camTarget.z)+1.2;
+      if(camTarget.y<camGround)camTarget.y=camGround;
+      camera.position.lerp(camTarget,1-Math.exp(-7*dt));
+    }else{
+      camTarget.set(player.x+shake,player.y,player.z);
+      camera.position.lerp(camTarget,1-Math.exp(-22*dt));
+    }
+    var jumpPitch=!isMan&&player.jumping?clamp(player.vy*0.045,-0.42,0.42):0;
+    var swimPitch=isMan?0:clamp(-player.depthVel*0.13,-0.30,0.30);
     camera.rotation.order="YXZ";
     camera.rotation.y=player.yaw;
-    camera.rotation.x=player.pitch+jumpPitch+swimPitch+(reduced?0:Math.sin(perf*2.1+0.6)*0.016);
-    camera.rotation.z=player.roll;
+    camera.rotation.x=isMan?(-0.34+player.pitch*0.55)
+      :player.pitch+jumpPitch+swimPitch+(reduced?0:Math.sin(perf*2.1+0.6)*0.016);
+    camera.rotation.z=isMan?player.roll*0.4:player.roll;
     var baseFov=camera.aspect<1?84:72;
-    camera.fov=lerp(camera.fov,wantBoost&&playing?baseFov+8:baseFov,1-Math.pow(0.01,dt));
+    camera.fov=lerp(camera.fov,wantBoost&&playing?baseFov+(isMan?5:8):baseFov,1-Math.pow(0.01,dt));
     camera.updateProjectionMatrix();
     waterUni.camPos.value.copy(camera.position);
 
-    /* boto: posição conforme a câmera + animação do esqueleto */
-    var alvo=VISTAS[vista],tv=1-Math.exp(-6*dt);
-    for(var kv in vistaAtual)vistaAtual[kv]=lerp(vistaAtual[kv],alvo[kv],tv);
-    boto.position.set(vistaAtual.x,
-      vistaAtual.y+(reduced?0:Math.sin(perf*2.1)*0.016)-(player.jumping?0.04:0),vistaAtual.z);
-    boto.rotation.x=vistaAtual.rx+(player.jumping?clamp(-player.vy*0.03,-0.3,0.3):0)
-      -clamp(player.depthVel*0.10,-0.22,0.22);
-    boto.rotation.y=vistaAtual.ry;
-    boto.rotation.z=player.roll*1.3+(reduced?0:Math.sin(perf*1.7)*0.02);
-    camera.updateMatrixWorld();boto.getWorldPosition(waterUni.botoPos.value);
-    animarBoto(dt,turn,wantBoost&&playing,backInput&&playing,playing);
-    blob.position.set(player.x,0.10,player.z);
+    /* boto ou homem: só um aparece, conforme a forma */
+    boto.visible=!isMan;
+    botoLight.visible=!isMan;
+    homem.visible=isMan;
+    if(isMan){
+      animarHomem(dt);
+      waterUni.botoPos.value.set(player.x,-99,player.z);
+    }else{
+      var alvo=VISTAS[vista],tv=1-Math.exp(-6*dt);
+      for(var kv in vistaAtual)vistaAtual[kv]=lerp(vistaAtual[kv],alvo[kv],tv);
+      boto.position.set(vistaAtual.x,
+        vistaAtual.y+(reduced?0:Math.sin(perf*2.1)*0.016)-(player.jumping?0.04:0),vistaAtual.z);
+      boto.rotation.x=vistaAtual.rx+(player.jumping?clamp(-player.vy*0.03,-0.3,0.3):0)
+        -clamp(player.depthVel*0.10,-0.22,0.22);
+      boto.rotation.y=vistaAtual.ry;
+      boto.rotation.z=player.roll*1.3+(reduced?0:Math.sin(perf*1.7)*0.02);
+      camera.updateMatrixWorld();boto.getWorldPosition(waterUni.botoPos.value);
+      animarBoto(dt,turn,wantBoost&&playing,backInput&&playing,playing);
+    }
+    blob.position.set(player.x,isMan?player.groundY+0.06:0.10,player.z);
     blob.rotation.z=player.yaw;
-    var blobScale=player.jumping?clamp(1.6-player.y*0.14,0.7,1.6):1;
-    blob.scale.set(0.75*blobScale,1.9*blobScale,1);
-    blob.material.opacity=player.depth>0.4?0.08:0.20;
+    if(isMan){
+      blob.scale.set(0.62,0.62,1);
+      blob.material.opacity=0.30;
+    }else{
+      var blobScale=player.jumping?clamp(1.6-player.y*0.14,0.7,1.6):1;
+      blob.scale.set(0.75*blobScale,1.9*blobScale,1);
+      blob.material.opacity=player.depth>0.4?0.08:0.20;
+    }
 
     /* underwater ambience, blending gradually with depth; the dark-water
        side reads deep teal, the muddy side brown-green */
-    var uwT=clamp((0.35-player.y)/1.1,0,1);
+    var uwT=isMan?0:clamp((0.35-player.y)/1.1,0,1);
     el("underwater").style.opacity=uwT*0.8;
     var boundaryHere=Math.sin(player.z*0.016)*5+Math.sin(player.z*0.045+1.7)*2;
     var muddySide=clamp((player.x-boundaryHere+3)/6,0,1);
@@ -1706,8 +2511,10 @@ function animate(){
     /* visible sound state on the button */
     var sndLabel=muted?"🔇 Mudo":(AC&&AC.state==="running"?"🔊 Som ligado":"🔊 Som");
     if(sndLabel!==soundLabelCache){soundLabelCache=sndLabel;el("soundBtn").textContent=sndLabel;}
-    var depthTxt=player.depthM<0.25?"superfície":player.depthM.toFixed(1).replace(".",",")+" m";
-    if(el("depthVal").textContent!==depthTxt)el("depthVal").textContent=depthTxt;
+    if(!isMan){
+      var depthTxt=player.depthM<0.25?"superfície":player.depthM.toFixed(1).replace(".",",")+" m";
+      if(el("depthVal").textContent!==depthTxt)el("depthVal").textContent=depthTxt;
+    }
     if(uwT>0.35){
       bubbleTimer-=dt;
       if(bubbleTimer<=0){
@@ -1717,7 +2524,7 @@ function animate(){
     }
     /* wake */
     wakeTimer-=dt;
-    if(!player.jumping&&player.depth<0.35&&player.speed>2.5&&wakeTimer<=0){
+    if(!isMan&&!player.jumping&&player.depth<0.35&&player.speed>2.5&&wakeTimer<=0){
       wakeTimer=0.09;
       spawn(wake,player.x-fx*2.4+rr(-0.5,0.5),0.14,player.z-fz*2.4+rr(-0.5,0.5),
         -fx*0.7,0.02,-fz*0.7,rr(0.9,1.7));
@@ -1775,9 +2582,13 @@ function animate(){
       var prompt=el("prompt");
       if(near.dist<26){
         var sung=elapsed-near.t.sungAt<10,jumped=elapsed-near.t.jumpedAt<10;
-        prompt.textContent=sung&&!jumped?"Ela ouviu seu canto — SALTE agora!":
-          jumped&&!sung?"Ela viu seu salto — CANTE agora! ♪":
-          "Perto dela! Cante ♪ e salte para encantar";
+        prompt.textContent=sung&&!jumped?(isMan?"Ela ouviu seu canto — PULE agora!":"Ela ouviu seu canto — SALTE agora!"):
+          jumped&&!sung?(isMan?"Ela viu você pular — CANTE agora! ♪":"Ela viu seu salto — CANTE agora! ♪"):
+          (isMan?"Perto dela! Cante ♪ e pule para encantar":"Perto dela! Cante ♪ e salte para encantar");
+        prompt.style.opacity=1;
+      }else if(canTransform()){
+        prompt.textContent=isMan?"Perto da água: toque em 🐬 VIRAR BOTO (T) para voltar ao rio"
+                                 :"Perto da margem: toque em 🎩 VIRAR HOMEM (T) para sair da água";
         prompt.style.opacity=1;
       }else prompt.style.opacity=0;
     }else{
@@ -1791,7 +2602,29 @@ function animate(){
       var dx=player.x-f.x,dz=player.z-f.z;
       var distP=Math.hypot(dx,dz);
       var desiredSpeed=0,desiredHeading=f.heading;
-      if(playing&&distP<58&&caughtTimer<=0){
+      f.aiming=false;
+      if(playing&&isMan&&distP<80&&caughtTimer<=0){
+        /* on land the fishermen keep their distance and shoot */
+        f.state="shoot";anyDanger=distP<68;
+        f.aiming=distP<68;
+        if(distP>38){
+          desiredHeading=Math.atan2(-dx,-dz);desiredSpeed=7.6;
+        }else if(distP<21){
+          desiredHeading=Math.atan2(dx,dz);desiredSpeed=3.2;
+        }else{
+          var shoreX=player.landSide*29;
+          desiredHeading=Math.atan2(-(shoreX-f.x),-(player.z-f.z));
+          desiredSpeed=Math.hypot(shoreX-f.x,player.z-f.z)>5?3.4:0.7;
+        }
+        f.shootCd-=dt;
+        if(f.aiming&&f.shootCd<=0){
+          if(invuln>0){f.shootCd=0.55;}
+          else{
+            f.shootCd=rr(3.4,5.2);
+            fireBullet(f,distP);
+          }
+        }
+      }else if(playing&&!isMan&&distP<58&&caughtTimer<=0){
         f.state="chase";anyDanger=distP<42;
         desiredHeading=Math.atan2(-dx,-dz);
         desiredSpeed=distP>11?8.6:3.2;
@@ -1823,14 +2656,28 @@ function animate(){
       f.boat.rotation.z=Math.sin(perf*1.8+f.phase)*0.045;
       f.boat.rotation.x=Math.sin(perf*1.3+f.phase)*0.03;
       var mu=f.man.userData;
-      var paddleStroke=Math.sin(perf*(2+f.speed*0.5)+f.phase);
-      mu.armR.rotation.x=-0.7+paddleStroke*0.5;
-      mu.armL.rotation.x=-0.9-paddleStroke*0.35;
+      if(f.aiming){
+        /* rifle raised and aimed at the man in white */
+        var aimPitch=-Math.atan2((player.y+1.15)-1.85,Math.max(6,distP));
+        mu.rifle.position.set(0.16,1.40,0.30);
+        mu.rifle.rotation.set(aimPitch,0,0);
+        mu.paddle.visible=false;
+        mu.armR.rotation.x=-1.38+aimPitch;mu.armR.rotation.z=-0.18;
+        mu.armL.rotation.x=-1.18+aimPitch;mu.armL.rotation.z=0.42;
+      }else{
+        mu.rifle.position.set(0,0.92,0.42);
+        mu.rifle.rotation.set(0.30,0,0.85);
+        mu.paddle.visible=true;
+        var paddleStroke=Math.sin(perf*(2+f.speed*0.5)+f.phase);
+        mu.armR.rotation.x=-0.7+paddleStroke*0.5;mu.armR.rotation.z=0;
+        mu.armL.rotation.x=-0.9-paddleStroke*0.35;mu.armL.rotation.z=0;
+      }
       mu.head.rotation.y=clamp(dh,-0.7,0.7);
-      if(playing&&distP<6.5&&invuln<=0&&caughtTimer<=0&&player.depth<0.5){
+      if(playing&&!isMan&&distP<6.5&&invuln<=0&&caughtTimer<=0&&player.depth<0.5){
         caughtByNet("O pescador te alcançou!");
       }
     });
+    el("danger").textContent=isMan?"⚠ Pescador mirando em você — corra!":"⚠ Pescador se aproximando!";
     el("danger").style.opacity=anyDanger&&playing?1:0;
     if(anyDanger&&playing&&dangerCd<=0){dangerCd=2.4;dangerDrum();}
 
@@ -1841,9 +2688,9 @@ function animate(){
         burstSplash(n.tx,n.tz,1.2,30);
         splashSound(0.7);
         var dHit=Math.hypot(player.x-n.tx,player.z-n.tz);
-        if(playing&&dHit<5.2&&invuln<=0&&player.depth<0.45&&!player.jumping){
+        if(playing&&!isMan&&dHit<5.2&&invuln<=0&&player.depth<0.45&&!player.jumping){
           caughtByNet("A rede te pegou!");
-        }else if(playing&&dHit<9){
+        }else if(playing&&!isMan&&dHit<9){
           score+=40;updateHUD();
           toast("Você escapou da rede! +40",1800);
         }
@@ -1857,6 +2704,31 @@ function animate(){
       }
     }
 
+    /* bullets in flight + muzzle flashes */
+    for(var bi2=bullets.length-1;bi2>=0;bi2--){
+      var bl=bullets[bi2];
+      bl.life-=dt;bl.vy-=2.2*dt;
+      bl.m.position.x+=bl.vx*dt;bl.m.position.y+=bl.vy*dt;bl.m.position.z+=bl.vz*dt;
+      var bp=bl.m.position;
+      var hitMan=playing&&isMan&&invuln<=0&&caughtTimer<=0&&
+        Math.hypot(bp.x-player.x,bp.y-(player.y+1.05),bp.z-player.z)<0.92;
+      var hitGround=bp.y<Math.max(0.05,groundHeight(bp.x,bp.z)+0.05);
+      if(hitMan){
+        scene.remove(bl.m);bullets.splice(bi2,1);
+        hitByBullet();
+      }else if(hitGround||bl.life<=0){
+        if(hitGround&&Math.abs(bp.x)>40){
+          for(var gi=0;gi<8;gi++)
+            spawn(splash,bp.x,groundHeight(bp.x,bp.z)+0.25,bp.z,rr(-1,1),rr(0.8,2),rr(-1,1),rr(0.3,0.6));
+        }else if(hitGround)burstSplash(bp.x,bp.z,0.55,14);
+        scene.remove(bl.m);bullets.splice(bi2,1);
+      }
+    }
+    for(var mi=muzzleFlashes.length-1;mi>=0;mi--){
+      muzzleFlashes[mi].t-=dt;
+      if(muzzleFlashes[mi].t<=0){scene.remove(muzzleFlashes[mi].s);muzzleFlashes.splice(mi,1);}
+    }
+
     /* fish pickups */
     fishes.forEach(function(f){
       if(f.taken){
@@ -1868,7 +2740,7 @@ function animate(){
       f.g.position.y=0.35+arc*1.25;
       f.g.rotation.z=Math.cos(perf*1.9+f.phase)*0.75;
       f.g.rotation.y=perf*0.7+f.phase;
-      if(playing&&Math.hypot(f.x-player.x,f.z-player.z)<4.6){
+      if(playing&&!isMan&&Math.hypot(f.x-player.x,f.z-player.z)<4.6){
         f.taken=true;f.respawn=14;f.g.visible=false;
         energy=clamp(energy+38,0,100);score+=60;
         fishSound();burstSplash(f.x,f.z,0.8,20);
@@ -1914,6 +2786,16 @@ function animate(){
   }catch(err){
     if(window.console)console.error(err);
   }
+}
+function hitByBullet(){
+  lives--;caughtTimer=1.6;invuln=4;energy=clamp(energy-25,5,100);
+  bulletHitSound();
+  burstHearts(player.x,player.y+1.5,player.z,8);
+  el("vignette").style.boxShadow="inset 0 0 140px rgba(200,0,35,.85)";
+  setTimeout(function(){el("vignette").style.boxShadow="inset 0 0 120px rgba(180,0,30,0)";},900);
+  updateHUD();
+  if(lives<=0){toast("O tiro te acertou…",2600);setTimeout(function(){endGame(false);},1400);}
+  else toast("O tiro te acertou! Corra, mude de direção ou volte para a água. ("+lives+" corações restantes)",3400);
 }
 function caughtByNet(msg){
   lives--;caughtTimer=2.6;invuln=5;energy=clamp(energy-30,5,100);

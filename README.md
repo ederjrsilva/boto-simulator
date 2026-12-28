@@ -18,6 +18,7 @@ index.html
 assets/three.min.js
 assets/boto-cor-de-rosa.glb
 assets/o-encanto-do-boto.mp3
+assets/menu-fundo.webp
 ```
 
 ## Tecnologia
