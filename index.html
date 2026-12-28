@@ -17,7 +17,13 @@
   .hud{position:fixed;z-index:5;pointer-events:none}
   #topbar{top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 0;gap:8px}
   .plate{background:rgba(6,38,44,.62);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:7px 11px;backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.25)}
-  #stats{font-size:14px;line-height:1.35;min-width:158px}
+  #stats{font-size:14px;line-height:1.35;min-width:158px;display:flex;align-items:center;gap:11px}
+  /* gráfico de duração do dia: mostrador circular dia → entardecer → noite,
+     sem horas — o ponteiro e o arco claro mostram onde o ciclo está */
+  #dayDial{flex:none;width:66px;text-align:center}
+  #dayDial svg{width:66px;height:66px;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+  #dayDial .seg{transition:opacity .6s ease}
+  #dayPeriod{font-size:11.5px;font-weight:800;letter-spacing:.5px;line-height:1.25;margin-top:1px;color:#ffe9a8;text-shadow:0 1px 4px rgba(0,0,0,.6);transition:color .6s ease}
   #stats b{color:#ffb7c9;font-size:16px}
   #lives{color:#ff7d9c;letter-spacing:2px;font-size:16px}
   #energyWrap{height:8px;background:rgba(255,255,255,.18);border-radius:99px;margin-top:5px;overflow:hidden}
@@ -78,14 +84,20 @@
     #card h1{font-size:24px}
     #card p{font-size:12.5px;line-height:1.35}
     #minimap{width:58px;height:82px}
+    #dayDial{width:54px}
+    #dayDial svg{width:54px;height:54px}
     .act{height:44px}
     #btnJump{height:50px}
   }
   @media (max-width:640px){
     #objective{display:none}
     #minimap{width:66px;height:96px}
-    #stats{min-width:132px;font-size:12.5px}
-    #soundBtn{right:84px;padding:0 10px;font-size:12px;height:38px}
+    #stats{min-width:132px;font-size:12.5px;gap:8px}
+    #dayDial{width:56px}
+    #dayDial svg{width:56px;height:56px}
+    #dayPeriod{font-size:10.5px}
+    /* abaixo da barra de música: ao lado do minimapa ele cobriria o mostrador do dia */
+    #soundBtn{right:auto;left:8px;top:calc(172px + env(safe-area-inset-top,0px));padding:0 10px;font-size:12px;height:38px}
     #musicBar{left:8px;top:calc(112px + env(safe-area-inset-top,0px));padding:6px 10px 6px 7px;gap:7px}
     #musicBtn{width:38px;height:38px}
     #musicTitle{font-size:11px}
@@ -111,15 +123,29 @@
 
   /* ---------- menu inicial: "A Lenda do Boto" ---------- */
   body.menu-open #topbar,body.menu-open #camBtn,body.menu-open #soundBtn{display:none}
-  #menuScreen{position:fixed;inset:0;z-index:30;overflow:hidden;
-    background:#1c1430 url(assets/menu-fundo.webp) center/cover no-repeat;
+  #menuScreen{position:fixed;inset:0;z-index:30;overflow:hidden;background:#1c1430;
     font-family:"Playfair Display",Georgia,"Times New Roman",serif;
     transition:opacity .55s ease,visibility 0s linear .55s}
   #menuScreen.gone{opacity:0;pointer-events:none;visibility:hidden}
-  #menuShade{position:absolute;inset:0;pointer-events:none;background:
+  /* arte inteira sempre visível, em qualquer proporção de tela: a imagem
+     (1952×1088) cabe centralizada sem cortar homem, moça, lua, boto ou casa;
+     o que sobra nas laterais/topo/base é preenchido pela mesma arte desfocada */
+  #menuScreen::before{content:"";position:absolute;inset:-28px;z-index:0;
+    background:url(assets/menu-fundo.webp) center/cover no-repeat;
+    filter:blur(18px) brightness(.68) saturate(1.15)}
+  #menuArt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:0;
+    width:min(100%,179.412vh);width:min(100%,179.412dvh);aspect-ratio:1952/1088;
+    background:url(assets/menu-fundo.webp) center/cover no-repeat;pointer-events:none;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent),
+      linear-gradient(180deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);
+    -webkit-mask-composite:source-in;
+    mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent),
+      linear-gradient(180deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);
+    mask-composite:intersect}
+  #menuShade{position:absolute;inset:0;z-index:1;pointer-events:none;background:
     radial-gradient(ellipse 62% 88% at 50% 46%,rgba(10,6,26,.34),rgba(10,6,26,0) 68%),
     linear-gradient(180deg,rgba(16,8,34,.20),rgba(16,8,34,0) 26%,rgba(8,10,30,0) 62%,rgba(6,8,26,.42))}
-  #menuCol{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;
+  #menuCol{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;
     padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   #menuTitle{text-align:center;line-height:.92;margin-top:1.2vh;filter:drop-shadow(0 4px 10px rgba(20,4,24,.65))}
   #menuTitle .pre{display:block;font-style:italic;font-weight:800;letter-spacing:.5px;
@@ -154,7 +180,7 @@
   .menuBtn:active{background:linear-gradient(180deg,#a06828,#7d4c18 50%,#633c10);transform:scale(.98)}
   .menuBtn svg{position:absolute;left:20px;top:50%;transform:translateY(-50%);width:1.15em;height:1.15em;
     fill:#ffe9b0;filter:drop-shadow(0 2px 2px rgba(40,16,0,.7))}
-  #menuInfo{position:absolute;right:22px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  #menuInfo{position:absolute;z-index:2;right:22px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     width:min(300px,30vw);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
     font-size:14.5px;line-height:1.45;color:#fff7e8;text-shadow:0 2px 8px rgba(8,6,30,.9)}
   #menuInfo .infoI{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:50%;
@@ -206,9 +232,11 @@
     #menuScreen::before{content:"";position:absolute;inset:-24px;z-index:0;
       background:url(assets/menu-fundo.webp) center 62%/cover no-repeat;
       filter:blur(16px) brightness(.62) saturate(1.15)}
+    #menuArt{left:0;top:0;transform:none;width:100%;
+      -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent);
+      mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent)}
     #menuShade{z-index:1;background:
-      linear-gradient(180deg,rgba(16,8,34,.08),rgba(16,8,34,0) 30%,rgba(10,10,36,.25) 52%,rgba(6,8,26,.55)),
-      url(assets/menu-fundo.webp) center top/100% auto no-repeat}
+      linear-gradient(180deg,rgba(16,8,34,.08),rgba(16,8,34,0) 30%,rgba(10,10,36,.25) 52%,rgba(6,8,26,.55))}
     #menuCol{z-index:2}
     #menuTitle{margin-top:0}
     #menuTitle .pre{font-size:clamp(21px,6.4vw,30px)}
@@ -247,10 +275,59 @@
 
 <div class="hud" id="topbar">
   <div class="plate" id="stats">
-    <div>Ribeirinhas <b id="count">0/6</b> &nbsp;<span id="lives">♥♥♥</span></div>
-    <div>Pontos <b id="score">0</b> · <span id="clock">☀ 6:00</span></div>
-    <div id="energyWrap"><div id="energy"></div></div>
-    <div id="depthLine"><span id="depthLabel">Profundidade</span> <b id="depthVal">superfície</b></div>
+    <div>
+      <div>Ribeirinhas <b id="count">0/6</b> &nbsp;<span id="lives">♥♥♥</span></div>
+      <div>Pontos <b id="score">0</b> · restam <span id="clock">6:00</span></div>
+      <div id="energyWrap"><div id="energy"></div></div>
+      <div id="depthLine"><span id="depthLabel">Profundidade</span> <b id="depthVal">superfície</b></div>
+    </div>
+    <div id="dayDial" role="img" aria-label="Duração do dia: período atual, dia" title="Duração do dia — dia, entardecer e noite de lua cheia">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="diaGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffb84d"/>
+          </linearGradient>
+          <linearGradient id="entGrad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#e85d75"/><stop offset="1" stop-color="#ff9a3d"/>
+          </linearGradient>
+          <linearGradient id="noiteGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#232f63"/><stop offset="1" stop-color="#5a6cc0"/>
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7.5"/>
+        <path class="seg" id="segDia" d="M 33.13 6.02 A 26 26 0 1 1 25.05 57.05" fill="none" stroke="url(#diaGrad)" stroke-width="7" stroke-linecap="round"/>
+        <path class="seg" id="segEntardecer" d="M 22.89 56.35 A 26 26 0 0 1 6.95 25.05" fill="none" stroke="url(#entGrad)" stroke-width="7" stroke-linecap="round" opacity=".45"/>
+        <path class="seg" id="segNoite" d="M 7.65 22.89 A 26 26 0 0 1 30.87 6.02" fill="none" stroke="url(#noiteGrad)" stroke-width="7" stroke-linecap="round" opacity=".45"/>
+        <circle id="dialProg" cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0 163.36" transform="rotate(-90 32 32)"/>
+        <circle id="dialSky" cx="32" cy="32" r="20" fill="#57b6dd" stroke="rgba(255,255,255,.28)" stroke-width="1"/>
+        <g id="dialStars" fill="#ffffff" opacity="0">
+          <circle cx="20" cy="20" r="1.1"/><circle cx="44" cy="18" r="0.9"/><circle cx="47" cy="30" r="1.2"/>
+          <circle cx="18" cy="38" r="0.9"/><circle cx="25" cy="45" r="1"/><circle cx="42" cy="44" r="0.8"/>
+        </g>
+        <g id="dialSun" style="color:#ffd93b">
+          <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="32" y1="24.5" x2="32" y2="21.5"/><line x1="32" y1="39.5" x2="32" y2="42.5"/>
+            <line x1="24.5" y1="32" x2="21.5" y2="32"/><line x1="39.5" y1="32" x2="42.5" y2="32"/>
+            <line x1="37.3" y1="26.7" x2="39.4" y2="24.6"/><line x1="26.7" y1="37.3" x2="24.6" y2="39.4"/>
+            <line x1="26.7" y1="26.7" x2="24.6" y2="24.6"/><line x1="37.3" y1="37.3" x2="39.4" y2="39.4"/>
+          </g>
+          <circle cx="32" cy="32" r="5.5" fill="currentColor"/>
+        </g>
+        <g id="dialMoon" opacity="0">
+          <circle cx="32" cy="32" r="9.5" fill="#fff8d6" opacity=".18"/>
+          <circle cx="32" cy="32" r="6.5" fill="#f6f0d8"/>
+          <circle cx="29.5" cy="29.5" r="1.6" fill="#ddd3ae" opacity=".85"/>
+          <circle cx="34.5" cy="34" r="1.2" fill="#ddd3ae" opacity=".85"/>
+          <circle cx="35" cy="28.8" r="0.9" fill="#ddd3ae" opacity=".85"/>
+        </g>
+        <g id="dialHand">
+          <line x1="32" y1="32" x2="32" y2="13" stroke="rgba(255,255,255,.9)" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="32" cy="6" r="3.6" fill="#ff8fb8" stroke="#ffffff" stroke-width="1.4"/>
+        </g>
+        <circle cx="32" cy="32" r="2.6" fill="#ffffff" stroke="rgba(0,0,0,.25)" stroke-width="1"/>
+      </svg>
+      <div id="dayPeriod">Dia</div>
+    </div>
   </div>
   <div class="plate" id="objective">
     <div class="big">Cumpra a lenda do boto</div>
@@ -306,6 +383,7 @@
 
 <!-- menu inicial, reproduzindo a arte "A Lenda do Boto — Um Conto Amazônico" -->
 <div id="menuScreen" role="dialog" aria-label="Menu inicial — A Lenda do Boto, Um Conto Amazônico">
+  <div id="menuArt" aria-hidden="true"></div>
   <div id="menuShade"></div>
   <div id="menuCol">
     <div id="menuTitle">
@@ -437,6 +515,70 @@ function mat(c,rough,metal){return new THREE.MeshStandardMaterial({color:c,rough
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function lerp(a,b,t){return a+(b-a)*t;}
 
+/* ---------- colisão com objetos sólidos ----------
+   Casas, troncos, canoas, trapiches, pedras, árvores e postes são sólidos
+   para o boto e para o homem: ao encostar, o jogador desliza ao redor em
+   vez de atravessar. Mato, arbustos, juncos e vitórias-régias continuam
+   atravessáveis, como na mata de verdade. */
+var colliders=[];
+function addCollider(x,z,r,y0,y1,form){colliders.push({x:x,z:z,r:r,y0:y0,y1:y1,form:form||"both"});}
+function addBoxCollider(x,z,hw,hd,ang,y0,y1,form){
+  colliders.push({x:x,z:z,hw:hw,hd:hd,ang:ang||0,y0:y0,y1:y1,form:form||"both"});
+}
+function pushOutCircle(cx,cz,r,pr){
+  var dx=player.x-cx,dz=player.z-cz,rr2=r+pr,d2=dx*dx+dz*dz;
+  if(d2>=rr2*rr2)return;
+  var d=Math.sqrt(d2);
+  if(d<0.001){player.x=cx+rr2;return;}
+  player.x=cx+dx/d*rr2;player.z=cz+dz/d*rr2;
+}
+function resolveCollisions(isMan){
+  var pr=isMan?0.45:0.85;
+  var py0=isMan?player.y:player.y-0.45,py1=isMan?player.y+1.85:player.y+0.45;
+  var form=isMan?"homem":"boto";
+  for(var pass=0;pass<2;pass++){
+    for(var i=0;i<colliders.length;i++){
+      var c=colliders[i];
+      if(c.form!=="both"&&c.form!==form)continue;
+      if(py1<c.y0||py0>c.y1)continue;
+      var dx=player.x-c.x,dz=player.z-c.z;
+      if(dx>10||dx<-10||dz>10||dz<-10)continue;
+      if(c.r!=null){pushOutCircle(c.x,c.z,c.r,pr);continue;}
+      /* caixa orientada (casa, trapiche): empurra para fora pelo lado mais perto */
+      var cosA=Math.cos(c.ang),sinA=Math.sin(c.ang);
+      var lx=dx*cosA-dz*sinA,lz=dx*sinA+dz*cosA;
+      var qx=clamp(lx,-c.hw,c.hw),qz=clamp(lz,-c.hd,c.hd);
+      var ex=lx-qx,ez=lz-qz,ed2=ex*ex+ez*ez;
+      if(ed2>pr*pr)continue;
+      if(ed2>0.000001){
+        var ed=Math.sqrt(ed2);lx=qx+ex/ed*pr;lz=qz+ez/ed*pr;
+      }else{
+        var px=c.hw-Math.abs(lx),pz=c.hd-Math.abs(lz);
+        if(px<pz)lx=(lx<0?-1:1)*(c.hw+pr);else lz=(lz<0?-1:1)*(c.hd+pr);
+      }
+      player.x=c.x+lx*cosA+lz*sinA;
+      player.z=c.z-lx*sinA+lz*cosA;
+    }
+    /* canoas dos pescadores (se movem): três círculos ao longo do casco.
+       Mergulhando fundo o boto passa por baixo; saltando, por cima. */
+    if(!isMan&&player.y<=1.05&&typeof fishermen!=="undefined"){
+      fishermen.forEach(function(f){
+        var fx2=-Math.sin(f.heading),fz2=-Math.cos(f.heading);
+        [-2.3,0,2.3].forEach(function(off){
+          pushOutCircle(f.x+fx2*off,f.z+fz2*off,1.02,pr);
+        });
+      });
+    }
+  }
+  player.z=clamp(player.z,-435,435);
+  if(isMan){
+    if(player.landSide>0)player.x=clamp(player.x,42.8,94);
+    else player.x=clamp(player.x,-94,-42.8);
+    player.groundY=groundHeight(player.x,player.z)+0.10;
+    player.y=player.groundY+player.jumpY;
+  }else player.x=clamp(player.x,-36,36);
+}
+
 /* ---------- sky, sun disc, clouds ---------- */
 var skyUni={top:{value:new THREE.Color(0x4fa8d8)},mid:{value:new THREE.Color(0xa8d8e8)},bot:{value:new THREE.Color(0xffe9c4)}};
 var sky=new THREE.Mesh(new THREE.SphereGeometry(1100,24,16),new THREE.ShaderMaterial({
@@ -466,7 +608,7 @@ var noteTex=softTexture(function(g,s){
   g.font="bold "+(s*0.78)+"px Georgia,serif";g.textAlign="center";g.textBaseline="middle";
   g.fillStyle="#ffe9a8";g.shadowColor="rgba(0,0,0,.45)";g.shadowBlur=6;g.fillText("♪",s/2,s/2+4);
 });
-var sunSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xfff2c0,transparent:true,opacity:0.95,depthWrite:false}));
+var sunSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xfff2c0,transparent:true,opacity:0.95,depthWrite:false,fog:false}));
 sunSprite.scale.set(260,260,1);scene.add(sunSprite);
 var clouds=[];
 for(var ci=0;ci<13;ci++){
@@ -481,9 +623,103 @@ for(var ci=0;ci<13;ci++){
   scene.add(cl);clouds.push(cl);
 }
 
+/* ---------- lua cheia, estrelas e vaga-lumes (noite) ---------- */
+var moonTex=softTexture(function(g,s){
+  var gr=g.createRadialGradient(s/2,s/2,s*0.10,s/2,s/2,s/2);
+  gr.addColorStop(0,"rgba(220,232,255,0.55)");gr.addColorStop(0.42,"rgba(190,210,250,0.20)");
+  gr.addColorStop(1,"rgba(170,195,245,0)");
+  g.fillStyle=gr;g.fillRect(0,0,s,s);
+  var disc=g.createRadialGradient(s*0.44,s*0.42,s*0.04,s/2,s/2,s*0.30);
+  disc.addColorStop(0,"#ffffff");disc.addColorStop(0.75,"#eef2fb");disc.addColorStop(1,"#c9d4e8");
+  g.fillStyle=disc;g.beginPath();g.arc(s/2,s/2,s*0.295,0,7);g.fill();
+  /* mares e crateras da lua cheia */
+  g.fillStyle="rgba(165,178,205,0.55)";
+  [[0.42,0.40,0.085],[0.56,0.36,0.06],[0.60,0.52,0.075],[0.45,0.60,0.055],[0.36,0.52,0.04],[0.52,0.46,0.045]]
+    .forEach(function(m){g.beginPath();g.arc(s*m[0],s*m[1],s*m[2],0,7);g.fill();});
+  g.fillStyle="rgba(140,155,190,0.5)";
+  for(var k=0;k<26;k++){
+    var a=Math.random()*6.28,d=Math.random()*s*0.24;
+    g.beginPath();g.arc(s/2+Math.cos(a)*d,s/2+Math.sin(a)*d,1.5+Math.random()*4.5,0,7);g.fill();
+  }
+},256);
+var moonSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex,transparent:true,opacity:0,depthWrite:false,fog:false}));
+moonSprite.scale.set(230,230,1);scene.add(moonSprite);
+var moonLight=new THREE.DirectionalLight(0xaec6f2,0);
+moonLight.position.set(200,260,-320);scene.add(moonLight);scene.add(moonLight.target);
+var starGeo=new THREE.BufferGeometry();
+(function(){
+  var pos=new Float32Array(950*3);
+  for(var i=0;i<950;i++){
+    var a=Math.random()*Math.PI*2,e=Math.asin(Math.random()*0.96+0.03),r=1020;
+    pos[i*3]=Math.cos(a)*Math.cos(e)*r;
+    pos[i*3+1]=Math.sin(e)*r;
+    pos[i*3+2]=Math.sin(a)*Math.cos(e)*r;
+  }
+  starGeo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+})();
+var starMat=new THREE.PointsMaterial({color:0xe8efff,size:1.9,sizeAttenuation:false,
+  transparent:true,opacity:0,depthWrite:false,fog:false});
+var stars=new THREE.Points(starGeo,starMat);stars.frustumCulled=false;scene.add(stars);
+/* vaga-lumes nas margens, acendem ao anoitecer */
+var fireflyBase=[],fireflyGeo=new THREE.BufferGeometry();
+(function(){
+  var pos=new Float32Array(130*3);
+  for(var i=0;i<130;i++){
+    var side=Math.random()<0.5?-1:1;
+    var bx=side*(37+Math.random()*26),by=0.8+Math.random()*3.6,bz=-450+Math.random()*900;
+    fireflyBase.push({x:bx,y:by,z:bz,ph:Math.random()*6.28});
+    pos[i*3]=bx;pos[i*3+1]=by;pos[i*3+2]=bz;
+  }
+  fireflyGeo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+})();
+var fireflyMat=new THREE.PointsMaterial({map:softTex,color:0xd9ff9a,size:0.55,transparent:true,
+  opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+var fireflies=new THREE.Points(fireflyGeo,fireflyMat);fireflies.frustumCulled=false;scene.add(fireflies);
+
+/* ciclo do dia: quadros-chave de luz e cor, do dia à noite de lua cheia.
+   A noite fica clara o bastante para continuar jogando. */
+var CYCLE=[
+  {t:0,   sunElev:0.95,sun:0xfff0d0,sunI:2.0,hemiSky:0xbfe6f2,hemiGnd:0x3d5a3a,hemiI:0.85,fillI:0.35,
+   skyTop:0x4fa8d8,skyMid:0xa8d8e8,skyBot:0xffe9c4,fog:0xcfe4dd,expo:1.12,water:1.0,
+   spec:0xffe6b8,refl:0x7faebc,cloud:0xffffff,cloudO:0.38},
+  {t:0.42,sunElev:0.62,sun:0xffe3ae,sunI:1.9,hemiSky:0xaed4ea,hemiGnd:0x3d5a3a,hemiI:0.78,fillI:0.30,
+   skyTop:0x4d94cc,skyMid:0xa9cfe0,skyBot:0xffdfae,fog:0xcfe0d2,expo:1.10,water:0.96,
+   spec:0xffdf9e,refl:0x7ba7b4,cloud:0xfff4e0,cloudO:0.36},
+  {t:0.62,sunElev:0.20,sun:0xffa04d,sunI:1.45,hemiSky:0x8fa3cc,hemiGnd:0x44502e,hemiI:0.60,fillI:0.20,
+   skyTop:0x46589c,skyMid:0xc96f4e,skyBot:0xe89a52,fog:0xd99a76,expo:1.06,water:0.88,
+   spec:0xff9a3d,refl:0xd98a5e,cloud:0xffc9a0,cloudO:0.34},
+  {t:0.78,sunElev:-0.04,sun:0xff7a3c,sunI:0.35,hemiSky:0x54679c,hemiGnd:0x2c3a2c,hemiI:0.46,fillI:0.12,
+   skyTop:0x1d2c5c,skyMid:0x8a5f7e,skyBot:0xd97a52,fog:0x8a6a7c,expo:1.02,water:0.64,
+   spec:0xff8a4d,refl:0x6a6a9c,cloud:0xb08aa8,cloudO:0.26},
+  {t:1,   sunElev:-0.30,sun:0xff7a3c,sunI:0.0,hemiSky:0x3d5484,hemiGnd:0x1e2e26,hemiI:0.44,fillI:0.10,
+   skyTop:0x0b1533,skyMid:0x1d2f52,skyBot:0x3a4a6b,fog:0x1c2c42,expo:1.03,water:0.52,
+   spec:0xcfe0ff,refl:0x33507a,cloud:0x5a6c92,cloudO:0.18}
+];
+var CYCLE_COLORS=["sun","hemiSky","hemiGnd","skyTop","skyMid","skyBot","fog","spec","refl","cloud"];
+CYCLE.forEach(function(kf){
+  CYCLE_COLORS.forEach(function(k){kf[k]=new THREE.Color(kf[k]);});
+});
+var cycleScratch={};
+CYCLE_COLORS.forEach(function(k){cycleScratch[k]=new THREE.Color();});
+function cycleAt(t){
+  var i=0;
+  while(i<CYCLE.length-2&&t>CYCLE[i+1].t)i++;
+  var a=CYCLE[i],b=CYCLE[i+1];
+  var k=clamp((t-a.t)/Math.max(0.0001,b.t-a.t),0,1);
+  k=k*k*(3-2*k);
+  for(var key in a){
+    if(key==="t")continue;
+    if(CYCLE_COLORS.indexOf(key)>=0)cycleScratch[key].lerpColors(a[key],b[key],k);
+    else cycleScratch[key]=lerp(a[key],b[key],k);
+  }
+  return cycleScratch;
+}
+var airColorNow=new THREE.Color(0xcfe4dd),nightNow=0;
+
 /* ---------- water: Encontro das Aguas ---------- */
 var waterUni={time:{value:0},sunDir:{value:new THREE.Vector3(-0.45,0.62,0.4).normalize()},
-  camPos:{value:new THREE.Vector3()},botoPos:{value:new THREE.Vector3(0,-99,0)},fogColor:{value:new THREE.Color(0xcfe4dd)}};
+  camPos:{value:new THREE.Vector3()},botoPos:{value:new THREE.Vector3(0,-99,0)},fogColor:{value:new THREE.Color(0xcfe4dd)},
+  lightLevel:{value:1},specColor:{value:new THREE.Color(1,0.9,0.72)},skyReflect:{value:new THREE.Color(0.50,0.68,0.74)}};
 var water=new THREE.Mesh(
   new THREE.PlaneGeometry(112,980,56,150),
   new THREE.ShaderMaterial({
@@ -496,6 +732,7 @@ var water=new THREE.Mesh(
     ].join("\n"),
     fragmentShader:[
       "uniform float time;uniform vec3 sunDir;uniform vec3 camPos;uniform vec3 fogColor;uniform vec3 botoPos;",
+      "uniform float lightLevel;uniform vec3 specColor;uniform vec3 skyReflect;",
       "varying vec3 vW;varying float vWave;",
       "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
       "float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);",
@@ -518,14 +755,15 @@ var water=new THREE.Mesh(
       "vec3 N=normalize(vec3((n-0.5)*0.55+(n2-0.5)*0.35,1.0,(n2-0.5)*0.55));",
       "vec3 V=normalize(camPos-vW);",
       "float fres=pow(1.0-max(dot(N,V),0.0),2.6);",
-      "col=mix(col,vec3(0.50,0.68,0.74),fres*0.30);",
+      "col=mix(col,skyReflect,fres*0.30);",
       "vec3 H=normalize(V+sunDir);",
       "float spec=pow(max(dot(N,H),0.0),140.0)*1.25+pow(max(dot(N,H),0.0),24.0)*0.16;",
-      "col+=vec3(1.0,0.9,0.72)*spec;",
       "col=mix(col,vec3(0.96,0.98,0.96),clamp(foam*0.75+bankFoam*0.5,0.0,0.85));",
+      "col*=lightLevel;",
+      "col+=specColor*spec*mix(0.55,1.0,lightLevel);",
       "float dist=length(camPos-vW);",
       "float uw=smoothstep(0.25,-0.7,camPos.y);",
-      "col=mix(col,vec3(0.42,0.72,0.68)+vec3(0.35,0.30,0.16)*spec,uw*0.55);",
+      "col=mix(col,(vec3(0.42,0.72,0.68)+specColor*spec*0.4)*mix(0.38,1.0,lightLevel),uw*0.55);",
       "col=mix(col,fogColor,smoothstep(mix(90.0,4.0,uw),mix(520.0,58.0,uw),dist));",
       "float fora=length(cross(botoPos-camPos,normalize(vW-camPos)));",
       "float janela=1.0-smoothstep(0.35,1.15,fora);",
@@ -538,18 +776,124 @@ water.rotation.x=-Math.PI/2;water.position.y=0;scene.add(water);
 /* riverbed */
 var causticTex=softTexture(function(g,s){
   g.fillStyle="#000";g.fillRect(0,0,s,s);
-  g.strokeStyle="rgba(160,230,220,0.5)";g.lineWidth=1.2;
+  g.strokeStyle="rgba(160,230,220,0.26)";g.lineWidth=1;
   for(var k=0;k<90;k++){
     g.beginPath();
     var cx=rnd()*s,cy=rnd()*s,r=8+rnd()*30;
     g.arc(cx,cy,r,rnd()*3,rnd()*3+2.2);g.stroke();
   }
 },256);
-causticTex.wrapS=causticTex.wrapT=THREE.RepeatWrapping;causticTex.repeat.set(26,230);
-var bedMat=new THREE.MeshStandardMaterial({color:0x4a3b26,roughness:1,
-  emissive:0x9fd8cc,emissiveMap:causticTex,emissiveIntensity:0.16});
-var bed=new THREE.Mesh(new THREE.PlaneGeometry(112,980),bedMat);
-bed.rotation.x=-Math.PI/2;bed.position.y=-3.4;scene.add(bed);
+causticTex.wrapS=causticTex.wrapT=THREE.RepeatWrapping;causticTex.repeat.set(22,190);
+/* fundo do rio: areia, lama, argila, seixos e ondulações de correnteza */
+var bedTex=softTexture(function(g,s){
+  g.fillStyle="#715c39";g.fillRect(0,0,s,s);
+  var blotch=["#a98d5c","#4e3d26","#5d6038","#7d5a3a","#8f7648","#3f3423"];
+  for(var i=0;i<340;i++){
+    g.fillStyle=blotch[i%blotch.length];
+    g.globalAlpha=0.10+Math.random()*0.16;
+    g.beginPath();
+    g.ellipse(Math.random()*s,Math.random()*s,18+Math.random()*70,10+Math.random()*38,Math.random()*3.14,0,7);
+    g.fill();
+  }
+  g.globalAlpha=1;
+  /* ondulações de areia deixadas pela correnteza */
+  for(var r2=0;r2<120;r2++){
+    var ry=Math.random()*s;
+    g.strokeStyle=Math.random()<0.5?"rgba(60,45,26,0.35)":"rgba(196,168,116,0.32)";
+    g.lineWidth=1.5+Math.random()*2.5;
+    g.beginPath();
+    for(var rx=-10;rx<=s+10;rx+=26)
+      g.lineTo(rx,ry+Math.sin(rx*0.045+r2)*5);
+    g.stroke();
+  }
+  /* grãos de areia e lama */
+  for(var k=0;k<11000;k++){
+    var v=70+Math.floor(Math.random()*130);
+    g.fillStyle="rgba("+v+","+Math.floor(v*0.82)+","+Math.floor(v*0.55)+",0.8)";
+    g.fillRect(Math.random()*s,Math.random()*s,1.6,1.6);
+  }
+  /* seixos e pedrinhas com sombra e brilho */
+  for(var p=0;p<300;p++){
+    var px=Math.random()*s,py=Math.random()*s,pr=2.5+Math.random()*8;
+    var grey=95+Math.floor(Math.random()*80);
+    g.fillStyle="rgba(38,30,20,0.55)";
+    g.beginPath();g.ellipse(px+pr*0.25,py+pr*0.4,pr,pr*0.72,0,0,7);g.fill();
+    g.fillStyle="rgb("+grey+","+Math.floor(grey*0.94)+","+Math.floor(grey*0.82)+")";
+    g.beginPath();g.ellipse(px,py,pr,pr*0.72,Math.random()*0.6,0,7);g.fill();
+    g.fillStyle="rgba(255,250,235,0.20)";
+    g.beginPath();g.ellipse(px-pr*0.3,py-pr*0.32,pr*0.42,pr*0.26,-0.5,0,7);g.fill();
+  }
+  /* conchinhas e gravetos */
+  g.strokeStyle="rgba(240,220,205,0.75)";g.lineWidth=1.6;
+  for(var sh=0;sh<36;sh++){
+    var sx=Math.random()*s,sy=Math.random()*s;
+    g.beginPath();g.arc(sx,sy,3+Math.random()*4,Math.random()*3,Math.random()*3+2.4);g.stroke();
+  }
+  g.strokeStyle="rgba(52,40,24,0.8)";
+  for(var tw=0;tw<44;tw++){
+    var tx=Math.random()*s,ty=Math.random()*s,ta=Math.random()*6.28,tl=12+Math.random()*30;
+    g.lineWidth=1.4+Math.random()*1.8;
+    g.beginPath();g.moveTo(tx,ty);g.lineTo(tx+Math.cos(ta)*tl,ty+Math.sin(ta)*tl);g.stroke();
+  }
+},512);
+bedTex.wrapS=bedTex.wrapT=THREE.RepeatWrapping;bedTex.repeat.set(15,132);
+bedTex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+function bedHeightAt(x,z){
+  var e=clamp((Math.abs(x)-30)/22,0,1);e=e*e*(3-2*e);
+  return -3.4+e*2.3+Math.sin(x*1.15+z*0.32)*0.07+Math.sin(z*0.55-x*0.4)*0.06
+    +Math.sin((x+z)*0.16)*0.10*(1-e);
+}
+var bedMat=new THREE.MeshStandardMaterial({map:bedTex,bumpMap:bedTex,bumpScale:0.55,
+  color:0xb8a888,roughness:1,
+  emissive:0x9fd8cc,emissiveMap:causticTex,emissiveIntensity:0.14});
+var bedGeo=new THREE.PlaneGeometry(112,980,56,200);
+bedGeo.rotateX(-Math.PI/2);
+(function(){
+  var pos=bedGeo.attributes.position;
+  for(var i=0;i<pos.count;i++)pos.setY(i,bedHeightAt(pos.getX(i),pos.getZ(i)));
+  bedGeo.computeVertexNormals();
+})();
+var bed=new THREE.Mesh(bedGeo,bedMat);
+scene.add(bed);
+/* pedras, plantas aquáticas e troncos afundados sobre o leito */
+(function bedLife(){
+  var dummy=new THREE.Object3D(),col=new THREE.Color();
+  var pebbles=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({roughness:0.95}),250);
+  for(var i=0;i<250;i++){
+    var px=(Math.random()*2-1)*37,pz=(Math.random()*2-1)*470;
+    var ps=0.12+Math.pow(Math.random(),2)*0.55;
+    dummy.position.set(px,bedHeightAt(px,pz)+ps*0.35,pz);
+    dummy.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+    dummy.scale.set(ps*(1+Math.random()*0.7),ps*0.62,ps);
+    dummy.updateMatrix();pebbles.setMatrixAt(i,dummy.matrix);
+    col.setHSL(0.09+Math.random()*0.05,0.14+Math.random()*0.2,0.26+Math.random()*0.24);
+    pebbles.setColorAt(i,col);
+  }
+  scene.add(pebbles);
+  var plantGeo=new THREE.ConeGeometry(0.17,1.7,6);plantGeo.translate(0,0.85,0);
+  var plants=new THREE.InstancedMesh(plantGeo,
+    new THREE.MeshStandardMaterial({roughness:0.9}),230);
+  for(var j=0;j<230;j++){
+    var side=Math.random()<0.5?-1:1;
+    var qx=side*(20+Math.random()*19),qz=(Math.random()*2-1)*470;
+    dummy.position.set(qx,bedHeightAt(qx,qz)-0.05,qz);
+    dummy.rotation.set((Math.random()-0.5)*0.35,Math.random()*6.28,(Math.random()-0.5)*0.35);
+    var qs=0.7+Math.random()*1.5;dummy.scale.set(qs,qs*(0.8+Math.random()*0.9),qs);
+    dummy.updateMatrix();plants.setMatrixAt(j,dummy.matrix);
+    col.setHSL(0.30+Math.random()*0.06,0.45,0.16+Math.random()*0.16);
+    plants.setColorAt(j,col);
+  }
+  scene.add(plants);
+  for(var l=0;l<8;l++){
+    var lx=(Math.random()*2-1)*29,lz=(Math.random()*2-1)*440;
+    var slog=new THREE.Mesh(new THREE.CylinderGeometry(0.30,0.42,4.5+Math.random()*3.5,8),
+      mat(0x4c4230,1));
+    slog.rotation.set(Math.PI/2,0,Math.random()*3.14);
+    slog.position.set(lx,bedHeightAt(lx,lz)+0.30,lz);
+    scene.add(slog);
+  }
+})();
 /* slanted light shafts seen while submerged */
 var rayMat=new THREE.MeshBasicMaterial({color:0xbfeee2,transparent:true,opacity:0,
   blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
@@ -623,6 +967,7 @@ function bankHeight(x){
     var x=side*rr(50,190),z=rr(-480,480);
     var y=bankHeight(x)-0.3;
     var s=rr(1.0,2.3);
+    if(Math.abs(x)<102)addCollider(x,z,0.40*s,y-1,y+7,"homem");
     dummy.position.set(x,y,z);dummy.rotation.set(rr(-0.05,0.05),rnd()*6.28,rr(-0.05,0.05));
     dummy.scale.set(s*rr(0.85,1.25),s*rr(0.9,1.5),s*rr(0.85,1.25));
     dummy.updateMatrix();
@@ -683,6 +1028,7 @@ function palm(x,z,lean){
   }
   g.position.set(x,bankHeight(x)+0.4,z);
   scene.add(g);
+  addCollider(x,z,0.42,bankHeight(x)-0.6,bankHeight(x)+7,"homem");
 }
 for(var pi=0;pi<18;pi++){var ps=pi%2?1:-1;palm(ps*rr(45,57),rr(-450,450),-ps*rr(0.4,1));}
 
@@ -731,18 +1077,27 @@ var islands=[];
 /* fallen logs and rocks along the shore */
 for(var li=0;li<16;li++){
   var ls=li%2?1:-1;
-  var log=new THREE.Mesh(new THREE.CylinderGeometry(rr(0.28,0.45),rr(0.35,0.55),rr(5,9),9),mat(0x6b5138,1));
+  var logR=rr(0.28,0.45),logR2=rr(0.35,0.55),logLen=rr(5,9);
+  var log=new THREE.Mesh(new THREE.CylinderGeometry(logR,logR2,logLen,9),mat(0x6b5138,1));
   log.rotation.set(Math.PI/2+rr(-0.12,0.12),0,rr(0,3.14));
   log.position.set(ls*rr(33,41),0.05,rr(-450,430));
   log.castShadow=true;scene.add(log);
-  var rock=new THREE.Mesh(new THREE.SphereGeometry(rr(0.7,1.6),9,7),mat(0x7d7a72,0.95));
+  var logAxis=new THREE.Vector3(0,1,0).applyEuler(log.rotation);
+  [-0.34,0,0.34].forEach(function(off){
+    addCollider(log.position.x+logAxis.x*logLen*off,
+      log.position.z+logAxis.z*logLen*off,Math.max(logR,logR2)+0.12,-0.75,0.78,"both");
+  });
+  var rockR=rr(0.7,1.6);
+  var rock=new THREE.Mesh(new THREE.SphereGeometry(rockR,9,7),mat(0x7d7a72,0.95));
   rock.scale.set(1.3,0.55,1);
   rock.position.set(-ls*rr(34,42),-0.1,rr(-450,430));
   scene.add(rock);
+  addCollider(rock.position.x,rock.position.z,rockR*1.22,-1.3,0.92,"both");
 }
 
 /* ---------- houses, docks, people ---------- */
 var clothColors=[0xe94f6a,0x2e9cca,0xf6c945,0xffffff,0x7bc96f,0xff8c42,0xb388eb,0x4fd1c5];
+var windowMats=[]; /* janelas das casas acendem à noite */
 function signBoard(text,x,y,z,rotY,bg){
   var tex=softTexture(function(g,s){
     g.fillStyle=bg||"#5a4230";g.fillRect(0,0,s,s);
@@ -762,6 +1117,7 @@ function signBoard(text,x,y,z,rotY,bg){
      new THREE.MeshStandardMaterial({map:tex,roughness:0.9}),mat(0x5a4230,1)]);
   board.position.y=3.4;board.castShadow=true;g.add(board);
   g.position.set(x,y,z);g.rotation.y=rotY;scene.add(g);
+  addCollider(x,z,0.42,y-1,y+5.4,"both");
 }
 signBoard("RIO NEGRO",-35,-0.4,205,0.5,"#20302c");
 signBoard("RIO SOLIMÕES",35,-0.4,205,-0.5,"#6b4a26");
@@ -783,8 +1139,9 @@ function house(x,z,rotY,wallColor){
   var door=new THREE.Mesh(new THREE.BoxGeometry(1.0,2.0,0.1),darkWood);
   door.position.set(-1.3,3.75,2.13);g.add(door);
   [-2.0,0.6,2.0].forEach(function(wx){
-    var win=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.95,0.09),
-      new THREE.MeshStandardMaterial({color:0x2a3d45,roughness:0.25,emissive:0xffc46b,emissiveIntensity:0.12}));
+    var winMat=new THREE.MeshStandardMaterial({color:0x2a3d45,roughness:0.25,emissive:0xffc46b,emissiveIntensity:0.12});
+    windowMats.push(winMat);
+    var win=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.95,0.09),winMat);
     win.position.set(wx,4.55,2.13);g.add(win);
     var frame=new THREE.Mesh(new THREE.BoxGeometry(1.08,0.1,0.12),mat(0xf2ead8,0.85));
     frame.position.set(wx,5.06,2.14);g.add(frame);
@@ -800,6 +1157,7 @@ function house(x,z,rotY,wallColor){
   ham.rotation.x=-Math.PI/2+0.25;ham.position.set(1.7,3.35,1.15);g.add(ham);
   g.position.set(x,bankHeight(x)+0.2,z);g.rotation.y=rotY;
   scene.add(g);
+  addBoxCollider(x,z,3.55,2.85,rotY,bankHeight(x)-1,bankHeight(x)+8.5,"homem");
   return g;
 }
 var houseColors=[0xf2d492,0xa8d8c8,0xf4a9a0,0x9fc6e8,0xf6e3b4,0xc8e6a0,0xf2b8d0];
@@ -826,6 +1184,13 @@ function dock(sideX,z){
   g.position.set(sideX,0,z);
   if(sideX>0)g.rotation.y=Math.PI;
   scene.add(g);
+  /* o deque é sólido na superfície (mergulhando, o boto passa por baixo);
+     os postes do trapiche são sólidos em qualquer profundidade */
+  addBoxCollider(sideX,z,8.6,1.7,0,0.55,1.05,"both");
+  [-7.5,-3.5,0.5,4.5,7.8].forEach(function(px){
+    var wx=sideX>0?sideX-px:sideX+px;
+    [-1.35,1.35].forEach(function(pz){addCollider(wx,z+pz,0.24,-1.7,0.9,"both");});
+  });
   return g;
 }
 
@@ -930,6 +1295,8 @@ function laundryScene(side,z,dressColor){
   }
   lineG.position.set(endX,0,z-2.6);
   scene.add(lineG);
+  addCollider(endX,z-2.6,0.24,0.7,3.5,"both");
+  addCollider(endX+side*7,z-2.6,0.24,0.7,3.5,"both");
   /* glowing charm ring on water in front of her */
   var ring=new THREE.Mesh(new THREE.RingGeometry(3.4,3.85,40),
     new THREE.MeshBasicMaterial({color:0xff9ebb,transparent:true,opacity:0.55,side:THREE.DoubleSide,depthWrite:false}));
@@ -1169,11 +1536,13 @@ function animarHomem(dt){
 
 /* ---------- bullets (fishermen shooting at the man on land) ---------- */
 var bullets=[],muzzleFlashes=[];
-var bulletGeo=new THREE.CylinderGeometry(0.035,0.035,0.9,6);
-var bulletMat=new THREE.MeshBasicMaterial({color:0xffd98a});
+var bulletGeo=new THREE.CylinderGeometry(0.032,0.032,1.5,6);
+var bulletMat=new THREE.MeshBasicMaterial({color:0xffe2a0});
 function fireBullet(f,dist){
-  var ffx=-Math.sin(f.heading),ffz=-Math.cos(f.heading);
-  var ox=f.x+ffx*1.8,oy=1.85,oz=f.z+ffz*1.8;
+  /* o traçante nasce na boca do rifle, não na proa da canoa */
+  f.boat.updateMatrixWorld(true);
+  var muzzle=f.man.userData.rifle.localToWorld(new THREE.Vector3(0,0.045,1.02));
+  var ox=muzzle.x,oy=muzzle.y,oz=muzzle.z;
   var pfx=-Math.sin(player.yaw),pfz=-Math.cos(player.yaw);
   var spread=1.25+dist*0.040+(Math.abs(player.speed)>7?1.6:0);
   function tri(){return (rnd()+rnd()-1)*spread;}
@@ -1874,6 +2243,7 @@ camera.position.set(3.2,0.72,132);
 var player={x:3.2,z:132,yaw:0.05,pitch:-0.15,y:0.72,vy:0,jumping:false,depth:0,depthM:0,depthVel:0,stayDepth:null,speed:0,roll:0,
   form:"boto",landSide:1,groundY:0,jumpY:0};
 var lives=3,score=0,energy=100,encantadas=0,timeLeft=360,elapsed=0;
+var dayT=0.3,sunsetToastDone=false,nightToastDone=false;
 var singCd=0,caughtTimer=0,invuln=0,dangerCd=0,wakeTimer=0,bubbleTimer=0,perf=0,lensDropT=0,wasUnder=false,soundLabelCache='';
 var keys={},held={};
 var toastTimer=null;
@@ -1891,10 +2261,51 @@ function resetGame(){
   muzzleFlashes.forEach(function(fl){scene.remove(fl.s);});muzzleFlashes=[];
   refreshTransformBtn(true);
   lives=3;score=0;energy=100;encantadas=0;timeLeft=360;elapsed=0;caughtTimer=0;invuln=0;
+  dayT=0;sunsetToastDone=false;nightToastDone=false;
   targets.forEach(function(t){t.done=false;t.sungAt=-99;t.jumpedAt=-99;t.ring.material.color.set(0xff9ebb);t.ring.material.opacity=0.55;});
   fishermen.forEach(function(f){f.x=f.homeX;f.z=f.homeZ;f.state="patrol";f.throwCd=rr(2,5);f.shootCd=rr(2,4);f.aiming=false;});
   nets.forEach(function(n){scene.remove(n.g);});nets=[];
   updateHUD();
+}
+/* gráfico de duração do dia: mostrador circular sem horas. O anel é dividido
+   na proporção real dos períodos (dia até 0.55 do ciclo, entardecer até 0.80,
+   noite até o fim); o ponteiro, o arco claro e o sol/lua do centro acompanham
+   o mesmo dayT que comanda o céu do jogo. */
+var dialEls=null,dialPeriodCache="";
+var DIAL_SKY=[[0,87,182,221],[0.42,94,169,214],[0.55,232,160,92],[0.68,138,95,126],[0.80,44,58,107],[1,22,38,77]];
+function dialSkyColor(t){
+  var i=0;
+  while(i<DIAL_SKY.length-2&&t>DIAL_SKY[i+1][0])i++;
+  var a=DIAL_SKY[i],b=DIAL_SKY[i+1],k=clamp((t-a[0])/Math.max(0.0001,b[0]-a[0]),0,1);
+  return "rgb("+Math.round(lerp(a[1],b[1],k))+","+Math.round(lerp(a[2],b[2],k))+","+Math.round(lerp(a[3],b[3],k))+")";
+}
+function updateDayDial(){
+  if(!dialEls){
+    dialEls={wrap:el("dayDial"),label:el("dayPeriod"),hand:el("dialHand"),prog:el("dialProg"),
+      sky:el("dialSky"),sun:el("dialSun"),moon:el("dialMoon"),stars:el("dialStars"),
+      segs:{Dia:el("segDia"),Entardecer:el("segEntardecer"),Noite:el("segNoite")}};
+    if(!dialEls.hand){dialEls=null;return;}
+  }
+  var t=clamp(dayT,0,1);
+  dialEls.hand.setAttribute("transform","rotate("+(t*360).toFixed(2)+" 32 32)");
+  dialEls.prog.setAttribute("stroke-dasharray",(t*163.36).toFixed(2)+" 163.36");
+  dialEls.sky.setAttribute("fill",dialSkyColor(t));
+  /* o sol desce e avermelha; a lua cheia sobe e as estrelas acendem */
+  dialEls.sun.setAttribute("opacity",(1-smooth(0.58,0.78,t)).toFixed(3));
+  dialEls.sun.setAttribute("transform","translate(0 "+(smooth(0.45,0.78,t)*9).toFixed(2)+")");
+  var sunWarm=smooth(0.45,0.70,t);
+  dialEls.sun.style.color="rgb(255,"+Math.round(lerp(217,140,sunWarm))+","+Math.round(lerp(59,66,sunWarm))+")";
+  dialEls.moon.setAttribute("opacity",smooth(0.60,0.84,t).toFixed(3));
+  dialEls.moon.setAttribute("transform","translate(0 "+((1-smooth(0.60,0.95,t))*9).toFixed(2)+")");
+  dialEls.stars.setAttribute("opacity",smooth(0.68,0.90,t).toFixed(3));
+  var period=t<0.55?"Dia":t<0.80?"Entardecer":"Noite";
+  if(period!==dialPeriodCache){
+    dialPeriodCache=period;
+    dialEls.label.textContent=period;
+    dialEls.label.style.color=period==="Dia"?"#ffe9a8":period==="Entardecer"?"#ffb27a":"#b9c8ff";
+    dialEls.wrap.setAttribute("aria-label","Duração do dia: período atual, "+period.toLowerCase());
+    for(var name in dialEls.segs)dialEls.segs[name].setAttribute("opacity",name===period?"1":"0.45");
+  }
 }
 function updateHUD(){
   el("count").textContent=encantadas+"/6";
@@ -1902,7 +2313,8 @@ function updateHUD(){
   el("lives").textContent="♥".repeat(Math.max(0,lives))+"♡".repeat(Math.max(0,3-lives));
   el("energy").style.width=clamp(energy,0,100)+"%";
   var m=Math.floor(Math.max(0,timeLeft)/60),s=Math.floor(Math.max(0,timeLeft)%60);
-  el("clock").textContent=(timeLeft>70?"☀ ":"🌇 ")+m+":"+(s<10?"0":"")+s;
+  el("clock").textContent=m+":"+(s<10?"0":"")+s;
+  updateDayDial();
   if(player.form==="homem"){
     el("depthLabel").textContent="Forma";
     el("depthVal").textContent="🎩 homem de branco";
@@ -1916,7 +2328,7 @@ function endGame(won){
   el("cardTitle").textContent=won?"A lenda se cumpriu!":"O rio escureceu…";
   el("cardText").innerHTML=won
     ?"As <b>6 ribeirinhas</b> caíram no encanto do seu canto e dos seus saltos — e pelo rio inteiro se espalhou a história dos filhos do boto cor-de-rosa. Pontuação final: <b>"+score+"</b>."
-    :(lives<=0?"Os pescadores venceram desta vez — rede no rio, tiros na margem. O boto escapou para tentar outra noite…":"O sol se pôs e as ribeirinhas voltaram para casa. A lenda se cumpriu com <b>"+encantadas+" de 6</b>. Pontuação: <b>"+score+"</b>.");
+    :(lives<=0?"Os pescadores venceram desta vez — rede no rio, tiros na margem. O boto escapou para tentar outra noite…":"A noite de lua cheia chegou ao fim e as ribeirinhas voltaram para casa. A lenda se cumpriu com <b>"+encantadas+" de 6</b>. Pontuação: <b>"+score+"</b>.");
   el("startBtn").textContent="Nadar de novo";
   el("cardMenuBtn").classList.remove("hidden");
   el("card").classList.remove("hidden");
@@ -2356,10 +2768,6 @@ function animate(){
       /* stay on his bank: shallow edge toward the water, forest inland */
       if(player.landSide>0)player.x=clamp(player.x,42.8,94);
       else player.x=clamp(player.x,-94,-42.8);
-      HOUSE_POS.forEach(function(hp){
-        var hdx=player.x-hp[0],hdz=player.z-hp[1],hd=Math.hypot(hdx,hdz);
-        if(hd<3.4&&hd>0.01){player.x=hp[0]+hdx/hd*3.4;player.z=hp[1]+hdz/hd*3.4;}
-      });
       player.groundY=groundHeight(player.x,player.z)+0.10;
       if(player.jumping){
         player.vy-=17.5*dt;
@@ -2420,6 +2828,8 @@ function animate(){
         player.y=0.72-player.depthM+bob*(1-player.depth);
       }
     }
+    /* objetos sólidos: desliza ao redor em vez de atravessar (mato passa) */
+    resolveCollisions(isMan);
     player.roll=lerp(player.roll,turn*(isMan?0.06:0.14)+(player.jumping&&!isMan?Math.sin(perf*3)*0.05:0)
       +(reduced||isMan?0:Math.sin(perf*1.7)*0.02*player.depth),1-Math.pow(0.01,dt));
     var underNow=!isMan&&player.y<0.05;
@@ -2500,12 +2910,12 @@ function animate(){
     var boundaryHere=Math.sin(player.z*0.016)*5+Math.sin(player.z*0.045+1.7)*2;
     var muddySide=clamp((player.x-boundaryHere+3)/6,0,1);
     var uwColor=new THREE.Color(0x0a3d3a).lerp(new THREE.Color(0x4d3f20),muddySide);
-    var airColor=new THREE.Color(timeLeft<70&&playing?0xf2c49b:0xcfe4dd);
-    scene.fog.color.copy(airColor).lerp(uwColor,uwT);
+    uwColor.multiplyScalar(1-nightNow*0.45);
+    scene.fog.color.copy(airColorNow).lerp(uwColor,uwT);
     scene.fog.near=lerp(90,3,uwT);scene.fog.far=lerp(520,58,uwT);
     waterUni.fogColor.value.copy(scene.fog.color);
-    rayMat.opacity=uwT*0.10;
-    bedMat.emissiveIntensity=0.08+uwT*0.20;
+    rayMat.opacity=uwT*0.10*(1-nightNow*0.7);
+    bedMat.emissiveIntensity=(0.04+uwT*0.10)*(1-nightNow*0.55);
     causticTex.offset.set(perf*0.008,perf*0.013);
     if(uwFilter&&AC)uwFilter.frequency.setTargetAtTime(lerp(16000,650,uwT),AC.currentTime,0.12);
     /* visible sound state on the button */
@@ -2530,22 +2940,69 @@ function animate(){
         -fx*0.7,0.02,-fz*0.7,rr(0.9,1.7));
     }
 
-    /* sun / sunset */
-    var dayT=playing||state==="won"||state==="lost"?clamp(1-timeLeft/360,0,1):0.22;
-    var sunAng=lerp(0.95,0.10,dayT);
-    var sunPos=new THREE.Vector3(-Math.cos(sunAng)*620,Math.sin(sunAng)*620+30,240);
+    /* --- ciclo dia -> entardecer -> noite de lua cheia --- */
+    dayT=state==="menu"?0.30:clamp(elapsed/330,0,1);
+    updateDayDial();
+    var cy=cycleAt(dayT);
+    nightNow=smooth(0.66,0.86,dayT);
+    airColorNow.copy(cy.fog);
+    var sunPos=new THREE.Vector3(-Math.cos(cy.sunElev)*620,Math.sin(cy.sunElev)*620+30,240);
     sun.position.copy(camera.position).add(sunPos.clone().multiplyScalar(0.55));
     sun.target.position.copy(camera.position);
-    sun.color.setHSL(0.11-dayT*0.055,0.75,lerp(0.88,0.68,dayT));
-    sun.intensity=lerp(2.0,1.35,dayT);
-    hemi.intensity=lerp(0.85,0.55,dayT);
-    skyUni.top.value.setHSL(lerp(0.55,0.72,dayT),0.62,lerp(0.58,0.40,dayT));
-    skyUni.mid.value.setHSL(lerp(0.52,0.05,dayT*dayT),0.55,lerp(0.78,0.66,dayT));
-    skyUni.bot.value.setHSL(0.09,0.85,lerp(0.87,0.72,dayT));
+    sun.color.copy(cy.sun);sun.intensity=cy.sunI;
+    hemi.color.copy(cy.hemiSky);hemi.groundColor.copy(cy.hemiGnd);hemi.intensity=cy.hemiI;
+    fill.intensity=cy.fillI;
+    skyUni.top.value.copy(cy.skyTop);
+    skyUni.mid.value.copy(cy.skyMid);
+    skyUni.bot.value.copy(cy.skyBot);
+    renderer.toneMappingExposure=cy.expo;
     sunSprite.position.copy(camera.position).add(sunPos);
-    waterUni.sunDir.value.copy(sunPos).normalize();
+    sunSprite.material.color.copy(cy.sun);
+    sunSprite.material.opacity=clamp((cy.sunElev+0.03)/0.18,0,1)*0.95;
+    var sunScale=260+clamp(1-cy.sunElev/0.6,0,1)*140;
+    sunSprite.scale.set(sunScale,sunScale,1);
+    /* a lua cheia nasce do outro lado e sobe durante a noite */
+    var moonElev=lerp(-0.06,0.60,smooth(0.60,1,dayT));
+    var moonDir=new THREE.Vector3(0.48,Math.sin(moonElev)+0.12,-0.72).normalize();
+    moonSprite.position.copy(camera.position).addScaledVector(moonDir,840);
+    moonSprite.material.opacity=smooth(0.58,0.76,dayT);
+    moonLight.position.copy(camera.position).addScaledVector(moonDir,320);
+    moonLight.target.position.copy(camera.position);
+    moonLight.intensity=nightNow*0.95;
+    stars.position.copy(camera.position);
+    starMat.opacity=nightNow*0.95;
     sky.position.copy(camera.position);
-    clouds.forEach(function(c){c.position.x+=dt*1.6;if(c.position.x>720)c.position.x=-720;});
+    clouds.forEach(function(c){
+      c.position.x+=dt*1.6;if(c.position.x>720)c.position.x=-720;
+      c.children.forEach(function(sp){
+        sp.material.color.copy(cy.cloud);sp.material.opacity=cy.cloudO;
+      });
+    });
+    /* água acompanha: reflexo do céu, brilho do sol virando luar */
+    waterUni.lightLevel.value=cy.water;
+    waterUni.specColor.value.copy(cy.spec);
+    waterUni.skyReflect.value.copy(cy.refl);
+    waterUni.sunDir.value.copy(sunPos).normalize().lerp(moonDir,nightNow).normalize();
+    windowMats.forEach(function(m){m.emissiveIntensity=0.12+nightNow*1.7;});
+    botoLight.intensity=1.7+nightNow*0.9;
+    fireflyMat.opacity=nightNow*(0.55+0.35*Math.sin(perf*2.3));
+    if(nightNow>0.02){
+      var fp=fireflyGeo.attributes.position;
+      for(var fi2=0;fi2<fireflyBase.length;fi2++){
+        var fb=fireflyBase[fi2];
+        fp.setXYZ(fi2,
+          fb.x+Math.sin(perf*0.7+fb.ph)*1.6,
+          fb.y+Math.sin(perf*1.1+fb.ph*2)*0.55,
+          fb.z+Math.cos(perf*0.5+fb.ph)*1.6);
+      }
+      fp.needsUpdate=true;
+    }
+    if(playing&&dayT>0.60&&!sunsetToastDone){
+      sunsetToastDone=true;toast("🌇 O sol está se pondo sobre o rio…",3600);
+    }
+    if(playing&&dayT>0.82&&!nightToastDone){
+      nightToastDone=true;toast("🌕 A lua cheia nasceu — a noite da lenda chegou!",4200);
+    }
 
     /* --- ribeirinhas animation --- */
     targets.forEach(function(t){
@@ -2602,27 +3059,22 @@ function animate(){
       var dx=player.x-f.x,dz=player.z-f.z;
       var distP=Math.hypot(dx,dz);
       var desiredSpeed=0,desiredHeading=f.heading;
+      var velX=null,velZ=null;
       f.aiming=false;
       if(playing&&isMan&&distP<80&&caughtTimer<=0){
-        /* on land the fishermen keep their distance and shoot */
+        /* em terra: canoa, pescador e rifle sempre de frente para o jogador.
+           A canoa se reposiciona navegando de ré ou de lado, sem virar as
+           costas — assim ele nunca atira de lado. */
         f.state="shoot";anyDanger=distP<68;
         f.aiming=distP<68;
-        if(distP>38){
-          desiredHeading=Math.atan2(-dx,-dz);desiredSpeed=7.6;
-        }else if(distP<21){
-          desiredHeading=Math.atan2(dx,dz);desiredSpeed=3.2;
-        }else{
+        desiredHeading=Math.atan2(-dx,-dz);
+        if(distP>38){velX=dx/distP*7.6;velZ=dz/distP*7.6;}
+        else if(distP<21){velX=-dx/distP*3.4;velZ=-dz/distP*3.4;}
+        else{
           var shoreX=player.landSide*29;
-          desiredHeading=Math.atan2(-(shoreX-f.x),-(player.z-f.z));
-          desiredSpeed=Math.hypot(shoreX-f.x,player.z-f.z)>5?3.4:0.7;
-        }
-        f.shootCd-=dt;
-        if(f.aiming&&f.shootCd<=0){
-          if(invuln>0){f.shootCd=0.55;}
-          else{
-            f.shootCd=rr(3.4,5.2);
-            fireBullet(f,distP);
-          }
+          var sx=shoreX-f.x,sz=player.z-f.z,sd=Math.hypot(sx,sz);
+          if(sd>4){velX=sx/sd*3.4;velZ=sz/sd*3.4;}
+          else{velX=-dz/distP*0.8;velZ=dx/distP*0.8;}
         }
       }else if(playing&&!isMan&&distP<58&&caughtTimer<=0){
         f.state="chase";anyDanger=distP<42;
@@ -2646,10 +3098,18 @@ function animate(){
       var dh=desiredHeading-f.heading;
       while(dh>Math.PI)dh-=Math.PI*2;
       while(dh<-Math.PI)dh+=Math.PI*2;
-      f.heading+=clamp(dh,-dt*0.9,dt*0.9);
-      f.speed=lerp(f.speed,desiredSpeed,1-Math.pow(0.15,dt));
-      f.x+=-Math.sin(f.heading)*f.speed*dt;
-      f.z+=-Math.cos(f.heading)*f.speed*dt;
+      f.heading+=clamp(dh,-dt*(f.aiming?2.4:0.9),dt*(f.aiming?2.4:0.9));
+      if(velX!=null){
+        f.vx=lerp(f.vx||0,velX,1-Math.pow(0.15,dt));
+        f.vz=lerp(f.vz||0,velZ,1-Math.pow(0.15,dt));
+        f.x+=f.vx*dt;f.z+=f.vz*dt;
+        f.speed=Math.hypot(f.vx,f.vz);
+      }else{
+        f.vx=0;f.vz=0;
+        f.speed=lerp(f.speed,desiredSpeed,1-Math.pow(0.15,dt));
+        f.x+=-Math.sin(f.heading)*f.speed*dt;
+        f.z+=-Math.cos(f.heading)*f.speed*dt;
+      }
       f.x=clamp(f.x,-33,33);f.z=clamp(f.z,-430,430);
       f.boat.position.set(f.x,0.32+Math.sin(perf*1.8+f.phase)*0.09,f.z);
       f.boat.rotation.y=f.heading+Math.PI/2;
@@ -2673,6 +3133,17 @@ function animate(){
         mu.armL.rotation.x=-0.9-paddleStroke*0.35;mu.armL.rotation.z=0;
       }
       mu.head.rotation.y=clamp(dh,-0.7,0.7);
+      if(f.aiming){
+        /* só atira com a canoa já virada e o rifle alinhado ao jogador */
+        f.shootCd-=dt;
+        var aimHeading=Math.atan2(-(player.x-f.x),-(player.z-f.z));
+        var aimErr=Math.abs(Math.atan2(Math.sin(aimHeading-f.heading),Math.cos(aimHeading-f.heading)));
+        if(f.shootCd<=0){
+          if(invuln>0)f.shootCd=0.55;
+          else if(aimErr<0.12){f.shootCd=rr(3.4,5.2);fireBullet(f,distP);}
+          else f.shootCd=0.12;
+        }
+      }
       if(playing&&!isMan&&distP<6.5&&invuln<=0&&caughtTimer<=0&&player.depth<0.5){
         caughtByNet("O pescador te alcançou!");
       }
@@ -2750,6 +3221,7 @@ function animate(){
     });
     /* birds + underwater life */
     birds.forEach(function(b){
+      b.g.visible=dayT<0.82;
       b.g.position.x+=b.dir*b.speed*dt;
       b.g.position.y+=Math.sin(perf*1.4+b.phase)*dt*1.4;
       b.g.rotation.y=b.dir>0?Math.PI/2:-Math.PI/2;
