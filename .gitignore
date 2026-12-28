@@ -1,0 +1,8 @@
+.env
+*.env
+config.php
+**/config.php
+debug*.php
+*.log
+uploads/
+.DS_Store
