@@ -822,7 +822,7 @@
   <div class="menuPanelWrap" id="panelObjetivos" role="dialog" aria-label="Objetivos">
     <div class="menuPanel">
       <h2>Objetivos</h2>
-      <p><b>Modo História — Prólogo (M00) e Ato I (M01–M02):</b> siga o objetivo no topo da tela. No Prólogo, aprenda a nadar, mergulhar, subir, cantar e saltar, liberte quem estiver preso e examine a pedra das seis marcas. No Ato I, chegue à margem da festa de São João, vire o homem de branco (T), converse com os moradores, encontre Dona Alzira e recupere o objeto de família submerso para ganhar o Fragmento 1 da cantiga. O 📖 Diário das Lendas guarda o que você descobriu. O progresso fica salvo neste navegador para continuar depois.</p>
+      <p><b>Modo História — Prólogo (M00) e Ato I (M01–M03):</b> siga o objetivo no topo da tela. No Prólogo, aprenda a nadar, mergulhar, subir, cantar e saltar, liberte quem estiver preso e examine a pedra das seis marcas. No Ato I, chegue à margem da festa de São João, vire o homem de branco (T), converse com os moradores, encontre Dona Alzira, recupere o objeto de família submerso para ganhar o Fragmento 1 da cantiga e ajude Joana a encontrar o colar levado pela correnteza, pelo Fragmento 2. O 📖 Diário das Lendas guarda o que você descobriu. O progresso fica salvo neste navegador para continuar depois.</p>
       <p><b>Modo Livre</b> — o jogo de sempre:</p>
       <ul>
         <li><b>Encante as 6 ribeirinhas</b> lavando roupa nos trapiches: chegue perto, <b>cante</b> (♪ / tecla F) e <b>salte</b> (Espaço) para completar o encanto.</li>
@@ -870,8 +870,8 @@
         </button>
         <button class="modeCard" id="modeHistoria">
           <span class="t">🌕 Modo História</span>
-          <span class="d">Viva o conto capítulo a capítulo: o <b>Prólogo — O chamado do rio</b> ao entardecer e, na noite seguinte, o <b>Ato I</b> — vire o homem de branco, entre na festa de São João, conheça Dona Alzira e recupere o primeiro fragmento da cantiga.</span>
-          <span class="tag">Novo · Prólogo + Ato I (M00–M02)</span>
+          <span class="d">Viva o conto capítulo a capítulo: o <b>Prólogo — O chamado do rio</b> ao entardecer e, na noite seguinte, o <b>Ato I</b> — vire o homem de branco, entre na festa de São João, conheça Dona Alzira, recupere o primeiro fragmento da cantiga e ajude Joana a achar o colar perdido pelo segundo.</span>
+          <span class="tag">Novo · Prólogo + Ato I (M00–M03)</span>
         </button>
         <div class="modeSub">
           <button id="modeContinuar">Continuar o Prólogo</button>
@@ -1122,7 +1122,7 @@ function lerp(a,b,t){return a+(b-a)*t;}
    vez de atravessar. Mato, arbustos, juncos e vitórias-régias continuam
    atravessáveis, como na mata de verdade. */
 var colliders=[];
-function addCollider(x,z,r,y0,y1,form){colliders.push({x:x,z:z,r:r,y0:y0,y1:y1,form:form||"both"});}
+function addCollider(x,z,r,y0,y1,form){var c={x:x,z:z,r:r,y0:y0,y1:y1,form:form||"both"};colliders.push(c);return c;}
 function addBoxCollider(x,z,hw,hd,ang,y0,y1,form){
   colliders.push({x:x,z:z,hw:hw,hd:hd,ang:ang||0,y0:y0,y1:y1,form:form||"both"});
 }
@@ -2841,7 +2841,7 @@ function npcAddAccessories(ctrl){
     mesh.position.set(x,y,z);
     mesh.scale.set(sx==null?1:sx,sy==null?1:sy,sz==null?1:sz);
     mesh.rotation.set(rx||0,ry||0,rz||0);
-    mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=false;
+    mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=true;
     bone.add(mesh);ctrl.meshes.push(mesh);
     return mesh;
   }
@@ -2878,7 +2878,7 @@ function npcAddAccessories(ctrl){
   }
   if(ctrl.kind==="mulher"){
     var skirt=new THREE.Mesh(npcSkirtGeo,ctrl.mats.top);
-    skirt.castShadow=false;skirt.receiveShadow=false;skirt.frustumCulled=false;
+    skirt.castShadow=false;skirt.receiveShadow=false;skirt.frustumCulled=true;
     if(bones.Hips)bones.Hips.add(skirt);
     ctrl.meshes.push(skirt);
   }else{
@@ -2910,7 +2910,16 @@ function npcInstantiate(ctrl){
   root.traverse(function(obj){
     if(obj.isBone)ctrl.bones[obj.name]=obj;
     if(obj.isMesh){
-      obj.frustumCulled=false;obj.castShadow=false;obj.receiveShadow=false;
+      /* frustum culling ligado: fora da câmera, a malha detalhada não
+         é desenhada. A esfera envolvente compartilhada é alargada uma
+         vez para cobrir braços/pernas animados e o NPC nunca sumir
+         com parte do corpo ainda em cena. */
+      obj.frustumCulled=true;obj.castShadow=false;obj.receiveShadow=false;
+      if(obj.geometry){
+        if(!obj.geometry.boundingSphere)obj.geometry.computeBoundingSphere();
+        var bs=obj.geometry.boundingSphere;
+        if(bs&&!bs._npcExpanded){bs.radius=bs.radius*1.55+0.45;bs._npcExpanded=true;}
+      }
       var mats=Array.isArray(obj.material)?obj.material:[obj.material];
       var cloned=mats.map(function(m){
         var c=m.clone();
@@ -3027,6 +3036,14 @@ function npcInVisibleTree(g){
   while(o){if(!o.visible)return false;o=o.parent;}
   return true;
 }
+/* clipe pelo ritmo real do NPC, com histerese para não piscar entre
+   caminhada e corrida na fronteira: corre quem passa de ~2,6 m/s
+   (o morador apressado da festa) e só volta a andar abaixo de 2,2 */
+function npcClipFor(speed,current){
+  if(speed>=2.6||(current==="run"&&speed>2.2))return "run";
+  if(speed>0.25)return "walk";
+  return "idle";
+}
 function updateNPCs(dt){
   var budget=compatGL?6:(renderer.userDataSoftwareGL?8:14);
   var maxDist=compatGL?55:95;
@@ -3034,10 +3051,16 @@ function updateNPCs(dt){
   npcControllers.forEach(function(ctrl){
     ctrl.g.getWorldPosition(npcTmpV);
     ctrl.dist=camera.position.distanceTo(npcTmpV);
-    if(ctrl.root&&ctrl.dist<maxDist&&npcInVisibleTree(ctrl.g))eligible.push(ctrl);
+    /* histerese de LOD: quem já está detalhado só volta ao corpo
+       simples bem mais longe do que entrou, e ganha bônus na fila —
+       a troca de modelo deixa de piscar na fronteira da distância */
+    var limit=maxDist+(ctrl.active?22:0);
+    if(ctrl.root&&ctrl.dist<limit&&npcInVisibleTree(ctrl.g))eligible.push(ctrl);
   });
   eligible.sort(function(a,b){
-    return (a.dist-(3-a.cfg.priority)*9)-(b.dist-(3-b.cfg.priority)*9);
+    var sa=a.dist-(3-a.cfg.priority)*9-(a.active?14:0);
+    var sb=b.dist-(3-b.cfg.priority)*9-(b.active?14:0);
+    return sa-sb;
   });
   var activeSet={};
   eligible.slice(0,budget).forEach(function(ctrl,i){
@@ -3056,8 +3079,8 @@ function updateNPCs(dt){
     }
     ctrl.active=active;
     if(active&&ctrl.mixer){
-      var want=ctrl.walkSpeed>0.25&&ctrl.actions.walk?"walk":"idle";
-      if(!ctrl.actions[want])want=ctrl.actions.walk?"walk":"idle";
+      var want=npcClipFor(ctrl.walkSpeed,ctrl.activeAction);
+      if(!ctrl.actions[want])want=ctrl.actions.walk&&ctrl.walkSpeed>0.25?"walk":"idle";
       if(ctrl.actions[want]&&ctrl.activeAction!==want){
         var next=ctrl.actions[want];
         next.reset();next.enabled=true;next.setEffectiveWeight(1);next.play();
@@ -3067,7 +3090,8 @@ function updateNPCs(dt){
       }
       var action=ctrl.actions[ctrl.activeAction];
       if(action)action.timeScale=ctrl.activeAction==="walk"
-        ?clamp(ctrl.walkSpeed/3.1,0.6,1.3):1;
+        ?clamp(ctrl.walkSpeed/3.1,0.6,1.3)
+        :ctrl.activeAction==="run"?clamp(ctrl.walkSpeed/5.2,0.68,1.45):1;
       ctrl.mixer.update(dt);
       /* Gestos do jogo somados ao clipe do rig, sem brigar com ele — com
          uma correção: os gestos foram desenhados para o corpo procedural
@@ -3484,12 +3508,13 @@ function makeManInWhite(){
    O procedural acima fica só como reserva enquanto o GLB carrega ou
    se o arquivo falhar — assim a transformação nunca fica sem corpo. */
 var homem=new THREE.Group();
+homem.rotation.order="YXZ"; /* yaw, depois inclinação/queda no eixo do corpo */
 homem.visible=false;
 scene.add(homem);
 var homemFallback=makeManInWhite();
 homem.add(homemFallback);
 var homemModelo={root:null,mixer:null,actions:{},active:null,activeName:"",
-  bones:{},loaded:false,failed:false,singT:0,jumpBlend:0,phase:0};
+  bones:{},rest:{},loaded:false,failed:false,singT:0,jumpBlend:0,phase:0};
 function setHomemAction(name){
   var next=homemModelo.actions[name];
   if(!next||homemModelo.activeName===name)return;
@@ -3506,17 +3531,54 @@ new THREE.GLTFLoader().load("assets/homem-terno-branco.glb",function(gltf){
   var root=gltf.scene;
   var maxAniso=renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():1;
   root.traverse(function(obj){
-    if(obj.isBone)homemModelo.bones[obj.name]=obj;
+    if(obj.isBone){
+      homemModelo.bones[obj.name]=obj;
+      /* pose de repouso do rig, antes de qualquer clipe tocar: é a
+         referência para fixar/restaurar ossos que o clipe "Parado"
+         não anima (pernas), sem acumular rotação quadro a quadro */
+      homemModelo.rest[obj.name]=obj.quaternion.clone();
+    }
     if(obj.isMesh){
       obj.frustumCulled=false;
       /* a cartola não projeta sombra (18,7 mil triângulos a menos no
          mapa de sombras); o corpo projeta e a sombra de contato do
          jogo continua sob os pés */
-      obj.castShadow=obj.name.indexOf("Cartola")<0;
+      var isCartola=obj.name.indexOf("Cartola")>=0;
+      obj.castShadow=!isCartola;
       obj.receiveShadow=false;
+      if(isCartola){
+        /* cartola sólida: material próprio (clonado, sem afetar o
+           corpo) forçado opaco e escrevendo profundidade, para a
+           cabeça não aparecer através dela */
+        obj.material=Array.isArray(obj.material)
+          ?obj.material.map(function(m){return m?m.clone():m;})
+          :obj.material.clone();
+        /* folga interna mínima contra o vazamento ao caminhar:
+           medindo o GLB, a parte de trás da cabeça ficava a ~2 mm
+           da superfície externa da copa (dentro da parede dela),
+           então em certos frames o cabelo preto atravessava a
+           copa/faixa. Alargar só um fio na horizontal (2,5% na
+           largura, 5,5% frente-trás, onde a cabeça é mais larga)
+           e recuar 3 mm dá ~9 mm de folga em volta da cabeça em
+           parado/andar/correr/pular/cantar — altura, posição
+           vertical e visual aprovados ficam como estão, e a
+           cartola continua filha do osso da cabeça */
+        obj.scale.x*=1.025;
+        obj.scale.z*=1.055;
+        obj.position.z-=0.003;
+      }
       var mats=Array.isArray(obj.material)?obj.material:[obj.material];
       mats.forEach(function(m){
         if(!m)return;
+        if(isCartola){
+          m.transparent=false;
+          m.opacity=1;
+          m.alphaTest=0;
+          m.depthWrite=true;
+          m.depthTest=true;
+          m.blending=THREE.NormalBlending;
+          m.side=THREE.DoubleSide;
+        }
         if("envMapIntensity" in m)m.envMapIntensity=0.55;
         ["map","normalMap","roughnessMap","metalnessMap"].forEach(function(k){
           if(m[k])m[k].anisotropy=Math.min(4,maxAniso);
@@ -3590,6 +3652,10 @@ function animarHomem(dt){
        andando de costas, a caminhada toca ao contrário */
     var want=spd<0.35?"idle"
       :(spd>=6.2||(homemModelo.activeName==="run"&&spd>5.6)?"run":"walk");
+    /* desacordado não caminha nem corre: na queda o ciclo para de vez
+       e só o "Parado" (respiração leve) continua no tronco/braços */
+    if(deathAnim&&deathAnim.form==="homem"&&homemModelo.actions.idle)
+      want="idle";
     if(!homemModelo.actions[want])want=homemModelo.actions.walk?"walk":"idle";
     setHomemAction(want);
     var active=homemModelo.active;
@@ -3830,10 +3896,223 @@ function animateFish(fish,t,amp){
   u.bodyG.rotation.y=Math.sin(t-0.7)*0.10*a;
 }
 
+/* ---------- fauna viva: direção, desvio e comportamento ----------
+   Regra de ouro desta rodada: nenhum animal gira por fórmula separada
+   do movimento. Cada um tem velocidade própria (vx,vz), a direção do
+   corpo persegue suavemente a direção real dessa velocidade, e uma
+   função de desvio compartilhada (faunaAvoid) afasta tartarugas,
+   peixes e canoas de margens, ilhas/bancos, troncos, pedras e
+   trapiches. É ela que impede nadar de lado, de ré ou para dentro
+   da areia. Convenção interna: heading 0 = +Z, giro positivo para +X;
+   quem tem o focinho em +X (peixes) rende com heading - PI/2. */
+function fr(a,b){return a+Math.random()*(b-a);}
+function wrapAng(a){while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;}
+function turnToward(cur,target,maxStep){
+  return cur+clamp(wrapAng(target-cur),-maxStep,maxStep);
+}
+var waterColliders=null;
+function getWaterColliders(){
+  if(waterColliders)return waterColliders;
+  waterColliders=colliders.filter(function(c){
+    return (c.form==="both"||c.form==="boto"||c.form==="historia")&&
+      c.y0<1.15&&c.y1>-2.2&&Math.abs(c.x)<50;
+  });
+  return waterColliders;
+}
+function waterClearAt(x,z,depth){
+  return Math.abs(x)<=33&&z>=-438&&z<=438&&
+    terrainHeightAt(x,z)<-(depth==null?0.55:depth);
+}
+function findOpenWater(cx,cz,spread,depth){
+  for(var i=0;i<28;i++){
+    var x=clamp(cx+fr(-spread,spread),-29,29);
+    var z=clamp(cz+fr(-spread*1.6,spread*1.6),-425,425);
+    if(waterClearAt(x,z,depth))return{x:x,z:z};
+  }
+  for(var sx=-24;sx<=24;sx+=6)
+    for(var sz=-60;sz<=60;sz+=20)
+      if(waterClearAt(sx,clamp(cz+sz,-425,425),depth))
+        return{x:sx,z:clamp(cz+sz,-425,425)};
+  return{x:0,z:clamp(cz,-425,425)};
+}
+/* desvio de cenário reutilizável: devolve uma aceleração que empurra
+   para água aberta. Olha um ponto à frente do movimento (margem,
+   ilha, banco) e os sólidos perto do corpo (tronco, pedra, poste e
+   deque de trapiche). Serve para tartaruga, cardume, saltador e canoa. */
+function faunaAvoid(x,z,vx,vz,opts){
+  opts=opts||{};
+  var radius=opts.radius==null?1.2:opts.radius;
+  var look=opts.look==null?5:opts.look;
+  var strength=opts.strength==null?4:opts.strength;
+  var depth=opts.depth==null?0.7:opts.depth;
+  var sp=Math.hypot(vx,vz);
+  var dirX=sp>0.05?vx/sp:0,dirZ=sp>0.05?vz/sp:1;
+  var ax=0,az=0;
+  var px=x+dirX*look,pz=z+dirZ*look;
+  /* amostras ao longo do caminho pretendido: empurra para fora do
+     raso e ao longo do contorno do banco, no sentido que avança
+     rumo ao destino — contorna a ilha em vez de ficar preso nela */
+  var samples=[[0,1.25],[0.5,1.0],[1.0,0.85],[1.7,0.55]];
+  for(var si=0;si<samples.length;si++){
+    var sx=x+dirX*look*samples[si][0],sz=z+dirZ*look*samples[si][0];
+    var h=terrainHeightAt(sx,sz);
+    if(h<=-depth)continue;
+    var e=0.8;
+    var gx=(terrainHeightAt(sx+e,sz)-terrainHeightAt(sx-e,sz))/(2*e);
+    var gz=(terrainHeightAt(sx,sz+e)-terrainHeightAt(sx,sz-e))/(2*e);
+    var g=Math.hypot(gx,gz);
+    var push=strength*samples[si][1]*clamp(0.45+(h+depth)/0.85,0.45,1.9);
+    if(g>0.03){
+      ax-=gx/g*push;az-=gz/g*push;
+      var tx2=-gz/g,tz2=gx/g;
+      if(tx2*dirX+tz2*dirZ<0){tx2=-tx2;tz2=-tz2;}
+      ax+=tx2*push*0.9;az+=tz2*push*0.9;
+    }else{
+      ax+=(sx>0?-1:1)*push;
+    }
+  }
+  if(Math.abs(px)>30)ax+=(px>0?-1:1)*strength*clamp((Math.abs(px)-30)/4,0.2,1.4);
+  if(pz>428)az-=strength;else if(pz<-428)az+=strength;
+  if(!opts.noColliders){
+    var cols=getWaterColliders();
+    for(var i=0;i<cols.length;i++){
+      var c=cols[i],dx=x-c.x,dz=z-c.z;
+      var reach=(c.r!=null?c.r:Math.max(c.hw,c.hd))+radius+2.2;
+      if(dx>reach||dx<-reach||dz>reach||dz<-reach)continue;
+      var qx,qy;
+      if(c.r!=null){qx=c.x;qy=c.z;}
+      else{
+        var cosA=Math.cos(c.ang),sinA=Math.sin(c.ang);
+        var lx=dx*cosA-dz*sinA,lz=dx*sinA+dz*cosA;
+        var clx=clamp(lx,-c.hw,c.hw),clz=clamp(lz,-c.hd,c.hd);
+        qx=c.x+clx*cosA+clz*sinA;qy=c.z-clx*sinA+clz*cosA;
+      }
+      var ox=x-qx,oz=z-qy;
+      var od=Math.hypot(ox,oz);
+      var minD=(c.r!=null?c.r:0)+radius;
+      if(od<minD+2.2){
+        var w=strength*(1.15-clamp(od/(minD+2.2),0,1));
+        if(od<0.01){ax+=strength;continue;}
+        ax+=ox/od*w;az+=oz/od*w;
+      }
+    }
+  }
+  return{x:ax,z:az};
+}
+/* integra um agente: acelera rumo à velocidade desejada já desviada
+   do cenário, anda, e só então vira o corpo para onde de fato andou */
+function steerAgent(a,desVx,desVz,dt,opts){
+  opts=opts||{};
+  var maxSp=opts.maxSpeed||3;
+  var dsp0=Math.hypot(desVx,desVz);
+  if(dsp0>0.25){
+    var devDes=Math.abs(wrapAng(Math.atan2(desVx,desVz)-a.heading));
+    if(devDes>1.15){
+      var damp=Math.max(0.18,Math.cos(devDes-1.15));
+      desVx*=damp;desVz*=damp;
+    }
+  }
+  var dsp=Math.hypot(desVx,desVz);
+  if(dsp>maxSp){desVx*=maxSp/dsp;desVz*=maxSp/dsp;}
+  /* o desvio entra depois do teto de cruzeiro, sem ser diluído por
+     ele; o teto total maior deixa o animal sair do raso com força */
+  var av=faunaAvoid(a.x,a.z,desVx,desVz,opts);
+  desVx+=av.x;desVz+=av.z;
+  var dsp2=Math.hypot(desVx,desVz),cap2=maxSp*2.0;
+  if(dsp2>cap2){desVx*=cap2/dsp2;desVz*=cap2/dsp2;}
+  var avMag=Math.hypot(av.x,av.z);
+  var accel=(opts.accel||2.2)*(1+Math.min(2.2,avMag/3))*dt;
+  var dvx=desVx-a.vx,dvz=desVz-a.vz;
+  var dv=Math.hypot(dvx,dvz);
+  if(dv>accel&&dv>0.0001){dvx*=accel/dv;dvz*=accel/dv;}
+  a.vx+=dvx;a.vz+=dvz;
+  /* nunca de lado nem de ré: se a velocidade apontar muito longe de
+     onde o corpo está virado (fuga, desvio brusco), ela curva junto
+     com o corpo e perde um pouco de embalo enquanto vira — o animal
+     faz a curva nadando, em vez de deslizar de costas */
+  var vsp=Math.hypot(a.vx,a.vz);
+  if(vsp>0.25){
+    var vAng=Math.atan2(a.vx,a.vz);
+    var dev=wrapAng(vAng-a.heading);
+    if(Math.abs(dev)>0.55){
+      var bend=clamp(dev,-4.6*dt,4.6*dt);
+      var na=vAng-bend;
+      var keep=vsp*(1-Math.min(0.8,Math.abs(dev)-0.55)*2.6*dt);
+      a.vx=Math.sin(na)*keep;a.vz=Math.cos(na)*keep;
+      /* teto rígido: o desvio corpo×movimento nunca passa de ~43°
+         (sempre frontal), nem no primeiro quadro de uma fuga */
+      var devNow=wrapAng(Math.atan2(a.vx,a.vz)-a.heading);
+      if(Math.abs(devNow)>0.75){
+        var capped=a.heading+(devNow>0?0.75:-0.75);
+        var csp=Math.hypot(a.vx,a.vz)*0.94;
+        a.vx=Math.sin(capped)*csp;a.vz=Math.cos(capped)*csp;
+      }
+    }
+  }
+  a.x+=a.vx*dt;a.z+=a.vz*dt;
+  a.x=clamp(a.x,-34.5,34.5);a.z=clamp(a.z,-442,442);
+  var sp=Math.hypot(a.vx,a.vz);
+  if(sp>0.08){
+    var dev2=Math.abs(wrapAng(Math.atan2(a.vx,a.vz)-a.heading));
+    a.heading=turnToward(a.heading,Math.atan2(a.vx,a.vz),
+      (opts.turnRate||1.8)*(1+Math.min(2.2,dev2*1.6))*dt);
+  }
+  return sp;
+}
+/* forças de cardume (coesão, alinhamento, separação e fuga do boto),
+   separadas para poderem ser provadas por simulação do código real */
+function schoolForces(u,mates,px,pz,fleeRadius){
+  var cx=0,cz=0,avx=0,avz=0,sx=0,sz=0,n=0;
+  for(var i=0;i<mates.length;i++){
+    var m=mates[i];if(m===u)continue;
+    cx+=m.x;cz+=m.z;avx+=m.vx;avz+=m.vz;n++;
+    var dx=u.x-m.x,dz=u.z-m.z,d2=dx*dx+dz*dz;
+    if(d2<3.2&&d2>0.0001){
+      var d=Math.sqrt(d2),w=(1.8-d)/1.8;
+      if(w>0){sx+=dx/d*w*2.6;sz+=dz/d*w*2.6;}
+    }
+  }
+  var fx=sx,fz=sz;
+  if(n>0){
+    fx+=(cx/n-u.x)*0.16+(avx/n-u.vx)*0.55;
+    fz+=(cz/n-u.z)*0.16+(avz/n-u.vz)*0.55;
+  }
+  var pdx=u.x-px,pdz=u.z-pz,pd=Math.hypot(pdx,pdz);
+  var fleeing=0;
+  if(pd<fleeRadius&&pd>0.01){
+    fleeing=1-pd/fleeRadius;
+    fx+=pdx/pd*(2.5+fleeing*7);
+    fz+=pdz/pd*(2.5+fleeing*7);
+  }
+  return{x:fx,z:fz,fleeing:fleeing};
+}
+
 /* peixes coletáveis: nadam em círculo e saltam em arco; o anel de luz
-   na água e o brilho é que os diferenciam dos peixes de ambiente */
+   na água e o brilho é que os diferenciam dos peixes de ambiente.
+   O centro da órbita só nasce onde o círculo inteiro é água aberta —
+   nada de peixe saltando em cima de ilha ou banco de areia. */
 var fishes=[];
 var collectSpecies=["tucunare","matrinxa","aruana","pacu","tucunare","matrinxa"];
+function collectibleHome(nearZ){
+  for(var tries=0;tries<24;tries++){
+    var orbitR=fr(2.5,5);
+    var p=findOpenWater(fr(-22,22),
+      clamp(nearZ+fr(-170,170),-400,400),16,0.8);
+    var ok=true;
+    for(var k=0;k<8;k++){
+      var a=k/8*Math.PI*2;
+      if(!waterClearAt(p.x+Math.cos(a)*orbitR,p.z+Math.sin(a)*orbitR,0.45)){ok=false;break;}
+    }
+    if(ok)return{x:p.x,z:p.z,orbitR:orbitR};
+  }
+  var safe=findOpenWater(0,nearZ,10,1.0);
+  return{x:safe.x,z:safe.z,orbitR:2.6};
+}
+function respawnCollectible(f){
+  var home=collectibleHome(player.z+(Math.random()<0.5?-1:1)*fr(95,175));
+  f.homeX=home.x;f.homeZ=home.z;f.orbitR=home.orbitR;
+  f.x=home.x;f.z=home.z;
+}
 for(var fi=0;fi<14;fi++){
   var fg=new THREE.Group();
   var fmesh=makeFish(collectSpecies[fi%collectSpecies.length],rr(1.05,1.35),false);
@@ -3844,67 +4123,542 @@ for(var fi=0;fi<14;fi++){
   var spark=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0x9ff5dc,
     transparent:true,opacity:0.75,depthWrite:false}));
   spark.scale.set(0.9,0.9,1);fg.add(spark);
-  var fx=rr(-26,26),fz=rr(-380,260);
-  fg.position.set(fx,0,fz);
+  var chome=collectibleHome(fr(-380,260));
+  fg.position.set(chome.x,0,chome.z);
   scene.add(fg);
-  fishes.push({g:fg,fish:fmesh,ring:ringGlow,spark:spark,x:fx,z:fz,homeX:fx,homeZ:fz,
-    orbitR:rr(2.5,5),angle:rnd()*6.28,angSpeed:rr(0.25,0.45)*(rnd()<0.5?-1:1),
+  fishes.push({g:fg,fish:fmesh,ring:ringGlow,spark:spark,x:chome.x,z:chome.z,
+    homeX:chome.x,homeZ:chome.z,orbitR:chome.orbitR,
+    angle:rnd()*6.28,angSpeed:rr(0.25,0.45)*(rnd()<0.5?-1:1),
     phase:rnd()*6.28,taken:false,respawn:0,prevY:0});
+}
+
+/* ---------- aves do rio ----------
+   Corpo, cabeça com bico, cauda em leque e asas em dois segmentos
+   (interno e externo, com atraso de batida). Voam em curva rumo a
+   pontos do rio, alternam batida e planeio, e pousam em galhos das
+   margens para descansar antes de decolar de novo. */
+var birdPerches=[];
+(function buildPerches(){
+  var branchMat=mat(0x5a4630,1);
+  for(var i=0;i<10;i++){
+    var side=i%2?1:-1;
+    var px=side*fr(31,39),pz=-400+i*82+fr(-22,22);
+    var py=Math.max(2.4,groundHeight(px,pz)+fr(2.6,4.0));
+    var branch=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.11,2.6,7),branchMat);
+    branch.position.set(px,py-0.12,pz);
+    branch.rotation.set(fr(-0.15,0.15),fr(0,3.14),Math.PI/2+fr(-0.18,0.18));
+    scene.add(branch);
+    birdPerches.push({x:px,y:py,z:pz,takenBy:null});
+  }
+})();
+function birdWingGeometry(){
+  var shape=new THREE.Shape();
+  shape.moveTo(0,0.34);shape.quadraticCurveTo(0.75,0.42,1.55,0.10);
+  shape.quadraticCurveTo(1.72,0.02,1.55,-0.10);
+  shape.quadraticCurveTo(0.80,-0.34,0,-0.30);
+  shape.closePath();
+  var geo=new THREE.ShapeGeometry(shape,6);
+  geo.rotateX(Math.PI/2); /* asa deitada: +X para fora, corda em Z */
+  return geo;
+}
+var birdWingGeo=birdWingGeometry();
+var BIRD_KINDS=[
+  {body:0xf4f2ea,wing:0xdcd8cc,head:0xf4f2ea,beak:0xf2c14e,size:1.15}, /* garça */
+  {body:0xe8763a,wing:0x1e7d8c,head:0x1e7d8c,beak:0x2c2c32,size:0.72}, /* martim-pescador */
+  {body:0xf0ead8,wing:0x6e5a44,head:0x8a7458,beak:0x3a2c22,size:0.85}, /* quero-quero */
+  {body:0x2e7dd6,wing:0x2e7dd6,head:0x2e7dd6,beak:0xe8e0cc,size:1.05}, /* arara-azul */
+  {body:0x4a4a52,wing:0x33333c,head:0x4a4a52,beak:0xf28c3a,size:0.95}  /* biguá */
+];
+function makeBird(kind){
+  var g=new THREE.Group();g.rotation.order="YXZ";
+  var bodyMat=mat(kind.body,0.8),wingMat=new THREE.MeshStandardMaterial({
+    color:kind.wing,roughness:0.85,side:THREE.DoubleSide});
+  var body=new THREE.Mesh(new THREE.SphereGeometry(0.30,14,11),bodyMat);
+  body.scale.set(0.78,0.72,1.65);g.add(body);
+  var breast=new THREE.Mesh(new THREE.SphereGeometry(0.24,12,9),bodyMat);
+  breast.scale.set(0.85,0.85,1.1);breast.position.set(0,-0.05,0.30);g.add(breast);
+  var headPivot=new THREE.Group();headPivot.position.set(0,0.13,0.46);g.add(headPivot);
+  var neck=new THREE.Mesh(new THREE.CylinderGeometry(0.10,0.15,0.34,9),bodyMat);
+  neck.position.set(0,0.02,0.05);neck.rotation.x=0.7;headPivot.add(neck);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(0.165,12,10),mat(kind.head,0.8));
+  head.scale.set(0.88,0.92,1.12);head.position.set(0,0.13,0.20);headPivot.add(head);
+  var beak=new THREE.Mesh(new THREE.ConeGeometry(0.055,0.42,8),mat(kind.beak,0.55));
+  beak.rotation.x=Math.PI/2;beak.position.set(0,0.10,0.48);headPivot.add(beak);
+  [-1,1].forEach(function(sd){
+    var eye=new THREE.Mesh(new THREE.SphereGeometry(0.028,7,6),mat(0x14181c,0.35));
+    eye.position.set(sd*0.115,0.18,0.30);headPivot.add(eye);
+  });
+  var tail=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.035,0.62),wingMat);
+  tail.position.set(0,0.02,-0.62);tail.rotation.x=0.10;g.add(tail);
+  var wings=[];
+  [-1,1].forEach(function(sd){
+    var shoulder=new THREE.Group();
+    shoulder.position.set(sd*0.16,0.14,0.08);
+    var inner=new THREE.Mesh(birdWingGeo,wingMat);
+    inner.scale.set(sd*0.62,1,1);shoulder.add(inner);
+    var elbow=new THREE.Group();elbow.position.set(sd*0.92,0,0);
+    var outer=new THREE.Mesh(birdWingGeo,wingMat);
+    outer.scale.set(sd*0.58,1,0.82);elbow.add(outer);
+    shoulder.add(elbow);g.add(shoulder);
+    wings.push({shoulder:shoulder,elbow:elbow,side:sd});
+  });
+  g.scale.setScalar(kind.size);
+  g.userData={headPivot:headPivot,wings:wings,tail:tail};
+  return g;
 }
 var birds=[];
 for(var bi=0;bi<9;bi++){
-  var bg=new THREE.Group();
-  var wingMat=new THREE.MeshBasicMaterial({color:0x2c3e46,side:THREE.DoubleSide});
-  var wl=new THREE.Mesh(new THREE.PlaneGeometry(1.7,0.42),wingMat);wl.position.x=-0.85;
-  var wr=new THREE.Mesh(new THREE.PlaneGeometry(1.7,0.42),wingMat);wr.position.x=0.85;
-  var pl=new THREE.Group(),pr=new THREE.Group();pl.add(wl);pr.add(wr);bg.add(pl);bg.add(pr);
-  var bd=new THREE.Mesh(new THREE.SphereGeometry(0.22,8,7),mat(0xf2f2ee,0.8));
-  bd.scale.set(0.8,0.7,1.8);bg.add(bd);
-  bg.position.set(rr(-160,160),rr(26,52),rr(-420,320));
+  var bkind=BIRD_KINDS[bi%BIRD_KINDS.length];
+  var bg=makeBird(bkind);
+  var bx=fr(-70,70),bz=fr(-400,320),by=fr(20,44);
+  bg.position.set(bx,by,bz);
   scene.add(bg);
-  birds.push({g:bg,pl:pl,pr:pr,speed:rr(6,11),dir:rnd()<0.5?1:-1,phase:rnd()*6.28});
+  birds.push({g:bg,x:bx,y:by,z:bz,vx:0,vz:0,vy:0,heading:fr(0,6.28),
+    speed:fr(6.5,10.5),phase:fr(0,6.28),mode:"fly",timer:fr(14,42),
+    tx:fr(-60,60),tz:clamp(bz+fr(-220,220),-420,420),ty:fr(18,44),
+    flapT:fr(0,3),gliding:false,perch:null,prevHeading:0});
 }
-/* cardumes subaquáticos: espécies do rio nadando com ondulação */
-var uwFish=[];
+
+/* ---------- cardumes subaquáticos ----------
+   Cada peixe tem velocidade própria: coesão, alinhamento e separação
+   leves mantêm o grupo, o desvio compartilhado contorna ilhas e
+   margens, e o boto perto dispara a fuga em leque. O cardume patrulha
+   o rio por pontos de destino — ninguém reaparece do outro lado. */
+var uwFish=[],fishSchools=[];
 (function buildSchools(){
   var schools=[
-    {sp:"piranha",n:6,x:-14,z:60,dir:1,speed:2.0,y:-1.7,size:0.78},
-    {sp:"matrinxa",n:5,x:12,z:-60,dir:-1,speed:2.6,y:-1.4,size:0.95},
-    {sp:"pacu",n:4,x:-8,z:-190,dir:1,speed:1.7,y:-2.1,size:1.1},
-    {sp:"aruana",n:3,x:16,z:180,dir:-1,speed:2.3,y:-1.2,size:1.0},
-    {sp:"pirarucu",n:1,x:-18,z:-300,dir:1,speed:1.4,y:-1.9,size:2.3}
+    {sp:"piranha",n:6,x:-14,z:60,speed:2.0,y:-1.7,size:0.78},
+    {sp:"matrinxa",n:5,x:12,z:-60,speed:2.6,y:-1.4,size:0.95},
+    {sp:"pacu",n:4,x:-8,z:-190,speed:1.7,y:-2.1,size:1.1},
+    {sp:"aruana",n:3,x:16,z:180,speed:2.3,y:-1.2,size:1.0},
+    {sp:"pirarucu",n:1,x:-18,z:-300,speed:1.4,y:-1.9,size:2.3}
   ];
   schools.forEach(function(sc){
+    var school={members:[],cruise:sc.speed,y:sc.y,
+      tx:sc.x,tz:sc.z+fr(90,170)*(Math.random()<0.5?-1:1)};
+    school.tz=clamp(school.tz,-390,390);
     for(var i=0;i<sc.n;i++){
-      var fish=makeFish(sc.sp,sc.size*rr(0.85,1.15),false);
-      var offX=(i%3-1)*2.4+rr(-0.7,0.7),offZ=Math.floor(i/3)*3.4+rr(-0.8,0.8);
-      fish.position.set(sc.x+offX,sc.y,sc.z+offZ);
+      var fish=makeFish(sc.sp,sc.size*fr(0.85,1.15),false);
+      var fx2=sc.x+fr(-3,3),fz2=sc.z+fr(-4,4);
+      fish.position.set(fx2,sc.y,fz2);
       scene.add(fish);
-      uwFish.push({g:fish,baseX:sc.x,offX:offX,y:sc.y+rr(-0.25,0.25),
-        z:sc.z+offZ,dir:sc.dir,speed:sc.speed*rr(0.9,1.1),phase:rnd()*6.28});
+      var u={g:fish,school:school,x:fx2,z:fz2,y:sc.y+fr(-0.25,0.25),
+        vx:0,vz:sc.speed,vy:0,heading:0,phase:fr(0,6.28),fleeing:0};
+      school.members.push(u);uwFish.push(u);
     }
+    fishSchools.push(school);
   });
 })();
-/* peixes de ambiente saltando fora d'água, sem coletável: arco com o
-   corpo orientado na trajetória e splash na saída e na entrada */
+
+/* peixes de ambiente saltando fora d'água, sem coletável: nadam com
+   direção própria desviando do cenário e só saltam onde a trajetória
+   inteira (saída, meio e pouso) é água aberta. */
 var leapFish=[];
 for(var li2=0;li2<8;li2++){
-  var lfish=makeFish(pick(["matrinxa","aruana","tucunare"]),rr(0.8,1.1),false);
-  var lx=rr(-26,26),lz=rr(-380,280);
-  lfish.position.set(lx,-0.4,lz);scene.add(lfish);
-  leapFish.push({g:lfish,x:lx,z:lz,yaw:rnd()*6.28,mode:"swim",t:rr(0.5,5),
-    fromX:lx,fromZ:lz,toX:lx,toZ:lz,dur:1,h:1.2,phase:rnd()*6.28});
+  var lfish=makeFish(pick(["matrinxa","aruana","tucunare"]),fr(0.8,1.1),false);
+  var lp=findOpenWater(fr(-24,24),fr(-380,280),14,0.8);
+  lfish.position.set(lp.x,-0.4,lp.z);scene.add(lfish);
+  leapFish.push({g:lfish,x:lp.x,z:lp.z,vx:0,vz:2.0,heading:fr(0,6.28),
+    tx:lp.x,tz:lp.z,mode:"swim",t:fr(0.5,5),
+    fromX:lp.x,fromZ:lp.z,toX:lp.x,toZ:lp.z,dur:1,h:1.2,phase:fr(0,6.28)});
 }
-var turtle=new THREE.Group();
-var shell=new THREE.Mesh(new THREE.SphereGeometry(0.85,16,12),mat(0x4a6e3a,0.7));
-shell.scale.set(1,0.42,1.25);turtle.add(shell);
-var thead=new THREE.Mesh(new THREE.SphereGeometry(0.26,10,8),mat(0x6e8a52,0.7));
-thead.position.set(0,0,1.15);turtle.add(thead);
-[[-0.8,0.55],[0.8,0.55],[-0.8,-0.55],[0.8,-0.55]].forEach(function(p){
-  var fl2=new THREE.Mesh(new THREE.SphereGeometry(0.34,10,8),mat(0x6e8a52,0.7));
-  fl2.scale.set(1.2,0.25,0.7);fl2.position.set(p[0],-0.05,p[1]);turtle.add(fl2);
+
+/* ---------- tartarugas-da-amazônia / tracajás ----------
+   Casco com placas desenhadas, borda marginal, plastrão claro,
+   pescoço e cabeça com olhos, cauda e quatro nadadeiras visíveis
+   remando em pares diagonais alternados. Grupo de quatro: nadam,
+   sobem para respirar, tomam sol em troncos meio submersos e
+   mergulham em fuga quando o boto chega perto — sempre com o corpo
+   virado para onde estão de fato nadando. */
+var turtleShellTex=softTexture(function(g,s){
+  g.fillStyle="#5d7a3e";g.fillRect(0,0,s,s);
+  var cols=5,rows=6,cw=s/cols,ch=s/rows;
+  for(var r2=0;r2<rows;r2++)for(var c2=0;c2<cols;c2++){
+    var cx=(c2+0.5)*cw+(r2%2?cw*0.22:-cw*0.05),cy=(r2+0.5)*ch;
+    var shade=0.82+((r2*7+c2*13)%5)*0.09;
+    g.fillStyle="rgb("+Math.round(96*shade)+","+Math.round(124*shade)+","+Math.round(64*shade)+")";
+    g.beginPath();
+    for(var k=0;k<6;k++){
+      var a=k/6*Math.PI*2+0.52;
+      var px2=cx+Math.cos(a)*cw*0.46,py2=cy+Math.sin(a)*ch*0.46;
+      if(k===0)g.moveTo(px2,py2);else g.lineTo(px2,py2);
+    }
+    g.closePath();g.fill();
+    g.strokeStyle="rgba(38,52,26,0.85)";g.lineWidth=3;g.stroke();
+    g.fillStyle="rgba(240,230,180,0.20)";
+    g.beginPath();g.arc(cx,cy,cw*0.10,0,6.29);g.fill();
+  }
+},256);
+turtleShellTex.wrapS=turtleShellTex.wrapT=THREE.RepeatWrapping;
+var turtleSkinTex=softTexture(function(g,s){
+  g.fillStyle="#7d9a58";g.fillRect(0,0,s,s);
+  for(var i=0;i<240;i++){
+    g.fillStyle=Math.random()<0.5?"rgba(240,232,190,0.5)":"rgba(52,72,36,0.45)";
+    g.beginPath();g.arc(Math.random()*s,Math.random()*s,1.5+Math.random()*3.2,0,6.29);g.fill();
+  }
+},128);
+turtleSkinTex.wrapS=turtleSkinTex.wrapT=THREE.RepeatWrapping;
+var baskLogs=[];
+(function buildBaskLogs(){
+  [[-23,118,0.5],[22,-86,-0.4],[-21,-238,0.9],[24,252,-0.7]].forEach(function(cfg){
+    var grp=new THREE.Group();
+    var log=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.42,5.6,10),mat(0x6e5638,1));
+    log.rotation.z=Math.PI/2;log.castShadow=true;grp.add(log);
+    var stub=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.11,1.1,7),mat(0x5a4630,1));
+    stub.position.set(1.6,0.42,0.1);stub.rotation.z=-0.7;grp.add(stub);
+    var moss=new THREE.Mesh(new THREE.SphereGeometry(0.5,10,7),mat(0x4a7d3a,1));
+    moss.scale.set(2.6,0.28,0.8);moss.position.y=0.30;grp.add(moss);
+    grp.position.set(cfg[0],-0.06,cfg[1]);grp.rotation.y=cfg[2];
+    scene.add(grp);
+    addCollider(cfg[0],cfg[1],1.15,-0.85,0.55,"both");
+    baskLogs.push({x:cfg[0],z:cfg[1],y:0.40,ang:cfg[2],takenBy:null});
+  });
+})();
+function makeTurtle(scale,tint){
+  var g=new THREE.Group();g.rotation.order="YXZ";
+  var shellMat=new THREE.MeshStandardMaterial({map:turtleShellTex,
+    color:tint,roughness:0.62});
+  var skinMat=new THREE.MeshStandardMaterial({map:turtleSkinTex,
+    color:0xd8e2c0,roughness:0.75});
+  var shell=new THREE.Mesh(new THREE.SphereGeometry(0.85,22,15),shellMat);
+  shell.scale.set(0.82,0.40,1.08);shell.position.y=0.10;shell.castShadow=true;g.add(shell);
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(0.80,0.085,9,26),shellMat);
+  rim.rotation.x=Math.PI/2;rim.scale.set(0.88,1.12,0.55);rim.position.y=0.02;g.add(rim);
+  var plastron=new THREE.Mesh(new THREE.SphereGeometry(0.78,18,12),mat(0xe6d9a8,0.85));
+  plastron.scale.set(0.78,0.26,1.02);plastron.position.y=-0.10;g.add(plastron);
+  var headPivot=new THREE.Group();headPivot.position.set(0,0.02,0.82);g.add(headPivot);
+  var neck=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.19,0.55,10),skinMat);
+  neck.position.set(0,0.03,0.22);neck.rotation.x=Math.PI/2-0.25;headPivot.add(neck);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(0.21,14,11),skinMat);
+  head.scale.set(0.82,0.78,1.25);head.position.set(0,0.12,0.52);headPivot.add(head);
+  var snout=new THREE.Mesh(new THREE.SphereGeometry(0.12,10,8),skinMat);
+  snout.scale.set(0.9,0.7,1.1);snout.position.set(0,0.07,0.74);headPivot.add(snout);
+  [-1,1].forEach(function(sd){
+    var eye=new THREE.Mesh(new THREE.SphereGeometry(0.038,8,7),mat(0x14181c,0.3));
+    eye.position.set(sd*0.13,0.19,0.60);headPivot.add(eye);
+    var stripe=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),mat(0xf2d06b,0.7));
+    stripe.scale.set(0.5,0.45,1.8);stripe.position.set(sd*0.155,0.10,0.42);headPivot.add(stripe);
+  });
+  var tail=new THREE.Mesh(new THREE.ConeGeometry(0.11,0.42,8),skinMat);
+  tail.rotation.x=-Math.PI/2-0.25;tail.position.set(0,-0.02,-0.98);g.add(tail);
+  var flippers=[];
+  [[-0.62,0.52,1],[0.62,0.52,1],[-0.60,-0.55,0.78],[0.60,-0.55,0.78]].forEach(function(p){
+    var pivot=new THREE.Group();pivot.position.set(p[0],-0.06,p[1]);
+    var fin=new THREE.Mesh(new THREE.SphereGeometry(0.34,12,9),skinMat);
+    fin.scale.set(1.35*p[2],0.20,0.62*p[2]);
+    fin.position.x=(p[0]<0?-1:1)*0.34*p[2];
+    fin.castShadow=true;pivot.add(fin);
+    for(var claw=0;claw<3;claw++){
+      var c=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.13,6),mat(0xe6d9a8,0.7));
+      c.rotation.z=(p[0]<0?1:-1)*Math.PI/2;
+      c.position.set((p[0]<0?-1:1)*(0.72*p[2]),-0.01,(claw-1)*0.13);
+      pivot.add(c);
+    }
+    g.add(pivot);
+    flippers.push({pivot:pivot,side:p[0]<0?-1:1,front:p[1]>0});
+  });
+  g.scale.setScalar(scale);
+  g.userData={headPivot:headPivot,flippers:flippers};
+  return g;
+}
+var turtles=[];
+[[-17,104,1.05],[15,150,0.82],[-13,-64,0.95],[17,-222,1.12]].forEach(function(cfg,i){
+  var tg=makeTurtle(cfg[2],[0xffffff,0xe8f0d0,0xd8e8c8,0xf4ecd8][i]);
+  var start=findOpenWater(cfg[0],cfg[1],10,1.0);
+  tg.position.set(start.x,-1.4,start.z);
+  scene.add(tg);
+  turtles.push({g:tg,x:start.x,z:start.z,y:-1.4,vy:0,vx:0,vz:0.8,
+    heading:fr(0,6.28),mode:"swim",timer:fr(8,22),phase:fr(0,6.28),
+    tx:start.x,tz:start.z,targetY:-1.4,log:null,climbT:0,
+    fromX:start.x,fromZ:start.z,fromY:-1.4,prevHeading:0,roll:0,scale:cfg[2]});
 });
-turtle.position.set(-20,-1.5,-40);scene.add(turtle);
+function turtlePickTarget(t){
+  var p=findOpenWater(t.x+fr(-46,46),t.z+fr(-95,95),18,1.0);
+  t.tx=p.x;t.tz=p.z;
+}
+turtles.forEach(turtlePickTarget);
+
+/* ---------- atualização da fauna (uma vez por quadro) ---------- */
+function updateTurtles(dt){
+  var botoNear=player.form==="boto";
+  turtles.forEach(function(t){
+    var distP=Math.hypot(player.x-t.x,player.z-t.z);
+    var speed=0,desiredY=t.targetY,paddleAmp=0.7;
+    if(t.mode!=="flee"&&botoNear&&distP<9&&player.y<1.3){
+      if(t.log){t.log.takenBy=null;t.log=null;}
+      t.mode="flee";t.timer=fr(3.2,4.6);
+      if(Math.abs(t.z-player.z)<90)burstSplash(t.x,t.z,0.8,16);
+    }
+    if(t.mode==="flee"){
+      t.timer-=dt;desiredY=-2.25;paddleAmp=1.25;
+      var fx=t.x-player.x,fz=t.z-player.z,fd=Math.hypot(fx,fz)||1;
+      speed=steerAgent(t,fx/fd*2.7,fz/fd*2.7,dt,
+        {radius:1.0,look:6,strength:5,depth:0.9,maxSpeed:2.9,accel:3.4,turnRate:3.0});
+      if(t.timer<=0&&distP>15){t.mode="swim";t.timer=fr(10,24);turtlePickTarget(t);}
+    }else if(t.mode==="baskApproach"&&t.log){
+      var lx=t.log.x+Math.sin(t.log.ang)*0.4,lz=t.log.z+Math.cos(t.log.ang)*0.4;
+      var dx=lx-t.x,dz=lz-t.z,dd=Math.hypot(dx,dz);
+      desiredY=-0.28;paddleAmp=0.8;
+      speed=steerAgent(t,dx/(dd||1)*1.05,dz/(dd||1)*1.05,dt,
+        {radius:0.8,look:4,strength:3,depth:0.55,maxSpeed:1.25,accel:1.8,
+         turnRate:1.9,noColliders:true});
+      if(dd<1.15){
+        t.mode="climb";t.climbT=0;
+        t.fromX=t.x;t.fromZ=t.z;t.fromY=t.y;
+      }
+      t.timer-=dt;
+      if(t.timer<=0){t.log.takenBy=null;t.log=null;t.mode="swim";t.timer=fr(8,18);turtlePickTarget(t);}
+    }else if(t.mode==="climb"&&t.log){
+      t.climbT+=dt/2.1;
+      var u=clamp(t.climbT,0,1),ease=u*u*(3-2*u);
+      t.x=lerp(t.fromX,t.log.x,ease);t.z=lerp(t.fromZ,t.log.z,ease);
+      t.y=lerp(t.fromY,t.log.y,ease)+Math.sin(u*Math.PI)*0.10;
+      t.vx=t.vz=0;speed=0.25;paddleAmp=0.9;
+      t.heading=turnToward(t.heading,t.log.ang+Math.PI/2,1.5*dt);
+      if(u>=1){t.mode="bask";t.timer=fr(14,30);}
+    }else if(t.mode==="bask"&&t.log){
+      t.timer-=dt;speed=0;paddleAmp=0.10;
+      t.x=t.log.x;t.z=t.log.z;t.y=t.log.y+Math.sin(perf*1.6+t.phase)*0.012;
+      t.vx=t.vz=0;
+      if(t.timer<=0){
+        t.log.takenBy=null;t.log=null;t.mode="swim";t.timer=fr(12,26);
+        turtlePickTarget(t);
+        burstSplash(t.x,t.z,0.7,14);
+      }
+    }else{
+      /* nadar e respirar */
+      t.timer-=dt;
+      var breathing=t.mode==="breathe";
+      desiredY=breathing?-0.17:-1.35+Math.sin(perf*0.35+t.phase)*0.35;
+      paddleAmp=breathing?0.45:0.75;
+      var wx=t.tx-t.x,wz=t.tz-t.z,wd=Math.hypot(wx,wz);
+      if(wd<4||t.timer<-14)turtlePickTarget(t);
+      var cruise=breathing?0.38:0.88;
+      speed=steerAgent(t,wx/(wd||1)*cruise,wz/(wd||1)*cruise,dt,
+        {radius:1.0,look:6,strength:4.2,depth:0.9,maxSpeed:1.15,accel:1.5,turnRate:1.7});
+      if(t.timer<=0){
+        if(breathing){t.mode="swim";t.timer=fr(12,26);}
+        else if(dayT<0.62&&Math.random()<0.42){
+          var free=baskLogs.filter(function(L){return !L.takenBy;});
+          free.sort(function(a,b){
+            return Math.hypot(a.x-t.x,a.z-t.z)-Math.hypot(b.x-t.x,b.z-t.z);
+          });
+          if(free.length&&Math.hypot(free[0].x-t.x,free[0].z-t.z)<190){
+            t.log=free[0];t.log.takenBy=t;t.mode="baskApproach";t.timer=70;
+          }else{t.mode="breathe";t.timer=fr(2.6,4.2);}
+        }else{t.mode="breathe";t.timer=fr(2.6,4.2);}
+      }
+    }
+    if(t.mode!=="climb"&&t.mode!=="bask"){
+      var bedY=terrainHeightAt(t.x,t.z)+0.42;
+      var goalY=Math.max(desiredY,bedY);
+      var prevY=t.y;
+      t.y+=clamp(goalY-t.y,-dt*0.85,dt*0.85);
+      t.vy=dt>0?(t.y-prevY)/dt:0;
+    }
+    /* corpo sempre na direção do movimento; inclinação pela subida
+       e rolagem suave pela curva que está fazendo */
+    var turnRate=dt>0?wrapAng(t.heading-t.prevHeading)/dt:0;
+    t.prevHeading=t.heading;
+    t.roll=lerp(t.roll,clamp(-turnRate*0.16,-0.30,0.30),1-Math.exp(-4*dt));
+    t.g.position.set(t.x,t.y,t.z);
+    t.g.rotation.y=t.heading;
+    t.g.rotation.x=clamp(-t.vy*0.38,-0.42,0.42)+
+      (t.mode==="bask"?-0.05:Math.sin(perf*1.15+t.phase)*0.028);
+    t.g.rotation.z=t.roll;
+    /* remada em pares diagonais alternados, cabeça viva */
+    t.phase+=dt*(1.1+speed*2.6)*(t.mode==="bask"?0.25:1);
+    var ud=t.g.userData;
+    ud.flippers.forEach(function(f){
+      var diag=(f.front?0:Math.PI)+(f.side>0?Math.PI:0);
+      var stroke=Math.sin(t.phase+diag);
+      f.pivot.rotation.x=stroke*0.58*paddleAmp;
+      f.pivot.rotation.z=f.side*(0.10+Math.cos(t.phase+diag)*0.24*paddleAmp);
+      f.pivot.rotation.y=-f.side*stroke*0.22*paddleAmp;
+    });
+    var headUp=(t.mode==="breathe"||t.mode==="bask"||t.mode==="climb")?-0.34:-0.05;
+    ud.headPivot.rotation.x=headUp+Math.sin(perf*1.7+t.phase)*0.07;
+    ud.headPivot.rotation.y=Math.sin(perf*0.55+t.phase*2)*((t.mode==="bask")?0.5:0.16);
+    t.g.visible=Math.abs(t.z-player.z)<270;
+  });
+}
+function updateSchools(dt){
+  fishSchools.forEach(function(school){
+    var cx=0,cz=0;
+    school.members.forEach(function(u){cx+=u.x;cz+=u.z;});
+    cx/=school.members.length;cz/=school.members.length;
+    if(Math.hypot(school.tx-cx,school.tz-cz)<9){
+      var p=findOpenWater(fr(-20,20),
+        clamp(cz+(Math.random()<0.5?-1:1)*fr(95,185),-390,390),18,1.3);
+      school.tx=p.x;school.tz=p.z;
+    }
+    var fleeR=player.form==="boto"?11+Math.abs(player.speed)*0.55:0;
+    school.members.forEach(function(u){
+      var f=schoolForces(u,school.members,player.x,player.z,fleeR);
+      u.fleeing=f.fleeing;
+      var dx=school.tx-u.x,dz=school.tz-u.z,dd=Math.hypot(dx,dz)||1;
+      var cruise=school.cruise*(1+f.fleeing*1.7);
+      var desVx=dx/dd*cruise+f.x,desVz=dz/dd*cruise+f.z;
+      var sp=steerAgent(u,desVx,desVz,dt,
+        {radius:0.7,look:5.5,strength:4.6,depth:1.0,
+         maxSpeed:school.cruise*2.9,accel:3.6+f.fleeing*5,turnRate:3.1});
+      var bedY=terrainHeightAt(u.x,u.z)+0.5;
+      var goalY=clamp(school.y+Math.sin(perf*0.8+u.phase)*0.16,bedY,-0.55);
+      var prevY=u.y;
+      u.y+=clamp(goalY-u.y,-dt*1.1,dt*1.1);
+      u.vy=dt>0?(u.y-prevY)/dt:0;
+      u.g.position.set(u.x,u.y,u.z);
+      u.g.rotation.y=u.heading-Math.PI/2;
+      u.g.rotation.z=clamp(u.vy*0.30,-0.35,0.35);
+      animateFish(u.g,perf*(4.5+sp*1.6)+u.phase,0.85+u.fleeing*0.6);
+      u.g.visible=Math.abs(u.z-player.z)<215;
+    });
+  });
+}
+function leapSegmentClear(x,z,tx,tz){
+  for(var k=0;k<=4;k++){
+    var u=k/4;
+    if(!waterClearAt(lerp(x,tx,u),lerp(z,tz,u),0.45))return false;
+  }
+  return true;
+}
+function updateLeapFish(dt){
+  leapFish.forEach(function(L){
+    if(L.mode==="swim"){
+      L.t-=dt;
+      if(Math.abs(L.z-player.z)>250){
+        var p=findOpenWater(fr(-24,24),
+          clamp(player.z+(Math.random()<0.5?-1:1)*fr(150,215),-420,420),14,0.8);
+        L.x=p.x;L.z=p.z;L.tx=p.x;L.tz=p.z;
+      }
+      var dx=L.tx-L.x,dz=L.tz-L.z,dd=Math.hypot(dx,dz);
+      if(dd<5){
+        var np=findOpenWater(L.x+fr(-30,30),L.z+fr(-70,70),14,0.8);
+        L.tx=np.x;L.tz=np.z;dx=L.tx-L.x;dz=L.tz-L.z;dd=Math.hypot(dx,dz)||1;
+      }
+      steerAgent(L,dx/dd*2.2,dz/dd*2.2,dt,
+        {radius:0.6,look:5,strength:4.4,depth:0.8,maxSpeed:2.6,accel:2.6,turnRate:2.6});
+      L.g.position.set(L.x,-0.42+Math.sin(perf*2+L.phase)*0.06,L.z);
+      L.g.rotation.y=L.heading-Math.PI/2;L.g.rotation.z=0;
+      animateFish(L.g,perf*6+L.phase,0.9);
+      if(L.t<=0){
+        var dist=fr(5,8.5);
+        var dirX=Math.sin(L.heading),dirZ=Math.cos(L.heading);
+        var toX=L.x+dirX*dist,toZ=L.z+dirZ*dist;
+        if(leapSegmentClear(L.x,L.z,toX,toZ)){
+          L.fromX=L.x;L.fromZ=L.z;L.toX=toX;L.toZ=toZ;
+          L.dur=fr(0.85,1.1);L.h=fr(1.0,1.55);L.t=0;L.mode="leap";
+          if(Math.hypot(L.x-player.x,L.z-player.z)<90)burstSplash(L.x,L.z,0.55,14);
+        }else{
+          /* sem água aberta à frente: vira e tenta depois */
+          L.t=fr(1.2,2.6);
+          var rp=findOpenWater(L.x-dirX*22,L.z-dirZ*22,12,0.8);
+          L.tx=rp.x;L.tz=rp.z;
+        }
+      }
+    }else{
+      L.t+=dt/L.dur;
+      var u2=Math.min(1,L.t);
+      L.x=lerp(L.fromX,L.toX,u2);L.z=lerp(L.fromZ,L.toZ,u2);
+      var ly=-0.15+Math.sin(u2*Math.PI)*L.h;
+      var run=Math.hypot(L.toX-L.fromX,L.toZ-L.fromZ)||1;
+      L.g.position.set(L.x,ly,L.z);
+      L.g.rotation.y=L.heading-Math.PI/2;
+      L.g.rotation.z=Math.atan2(Math.cos(u2*Math.PI)*Math.PI*L.h,run);
+      animateFish(L.g,perf*10+L.phase,1.2);
+      if(L.t>=1){
+        L.mode="swim";L.t=fr(2.5,6.5);
+        L.vx=Math.sin(L.heading)*2.0;L.vz=Math.cos(L.heading)*2.0;
+        var np2=findOpenWater(L.x+fr(-26,26),L.z+fr(-60,60),14,0.8);
+        L.tx=np2.x;L.tz=np2.z;
+        if(Math.hypot(L.x-player.x,L.z-player.z)<90)burstSplash(L.x,L.z,0.6,16);
+      }
+    }
+    L.g.visible=Math.abs(L.z-player.z)<235;
+  });
+}
+function updateBirds(dt){
+  birds.forEach(function(b){
+    b.g.visible=dayT<0.82;
+    if(!b.g.visible)return;
+    b.timer-=dt;
+    var flapAmp=0,fold=0;
+    if(b.mode==="perched"&&b.perch){
+      b.x=b.perch.x;b.y=b.perch.y+0.30;b.z=b.perch.z;b.vx=b.vz=b.vy=0;
+      fold=1;
+      b.g.rotation.x=lerp(b.g.rotation.x,-0.42,1-Math.exp(-5*dt));
+      b.g.userData.headPivot.rotation.y=Math.sin(perf*0.9+b.phase)*0.65;
+      b.g.userData.tail.rotation.x=0.10+Math.max(0,Math.sin(perf*2.2+b.phase))*0.22;
+      if(b.timer<=0){
+        b.perch.takenBy=null;b.perch=null;b.mode="takeoff";b.timer=fr(20,48);
+        b.tx=fr(-55,55);b.tz=clamp(b.z+fr(-230,230),-420,420);b.ty=fr(19,42);
+      }
+    }else{
+      var tx=b.tx,ty=b.ty,tz=b.tz,wantSpeed=b.speed;
+      if(b.mode==="approach"&&b.perch){
+        tx=b.perch.x;ty=b.perch.y+0.30;tz=b.perch.z;
+        var pd=Math.hypot(tx-b.x,ty-b.y,tz-b.z);
+        wantSpeed=clamp(pd*0.55,2.2,b.speed);
+        if(pd<0.55){
+          b.mode="perched";b.timer=fr(9,22);
+          b.heading=turnToward(b.heading,Math.atan2(tx-b.x,tz-b.z),1);
+        }
+        if(b.timer<-16){b.perch.takenBy=null;b.perch=null;b.mode="fly";b.timer=fr(16,36);}
+      }else if(Math.hypot(b.tx-b.x,b.tz-b.z)<16){
+        b.tx=fr(-62,62);b.tz=clamp(b.z+fr(-260,260),-425,425);b.ty=fr(17,45);
+        if(b.mode==="takeoff")b.mode="fly";
+      }
+      if(b.mode==="fly"&&b.timer<=0&&dayT<0.70){
+        var free=birdPerches.filter(function(p){return !p.takenBy;});
+        free.sort(function(p1,p2){
+          return Math.hypot(p1.x-b.x,p1.z-b.z)-Math.hypot(p2.x-b.x,p2.z-b.z);
+        });
+        if(free.length&&Math.hypot(free[0].x-b.x,free[0].z-b.z)<330){
+          b.perch=free[0];b.perch.takenBy=b;b.mode="approach";b.timer=0;
+        }else b.timer=fr(12,26);
+      }
+      var desiredHeading=Math.atan2(tx-b.x,tz-b.z)+
+        (b.mode==="fly"?Math.sin(perf*0.45+b.phase)*0.22:0);
+      var prevH=b.heading;
+      b.heading=turnToward(b.heading,desiredHeading,
+        (b.mode==="approach"?1.15:0.62)*dt);
+      var turnRate=dt>0?wrapAng(b.heading-prevH)/dt:0;
+      var curSpeed=Math.hypot(b.vx,b.vz);
+      curSpeed=lerp(curSpeed,wantSpeed,1-Math.exp(-1.6*dt));
+      b.vx=Math.sin(b.heading)*curSpeed;
+      b.vz=Math.cos(b.heading)*curSpeed;
+      b.x+=b.vx*dt;b.z+=b.vz*dt;
+      b.x=clamp(b.x,-190,190);b.z=clamp(b.z,-455,455);
+      var goalY=ty+(b.mode==="fly"?Math.sin(perf*0.7+b.phase)*2.2:0);
+      b.vy=clamp((goalY-b.y)*0.55,-4.5,4.5);
+      b.y+=b.vy*dt;
+      b.g.rotation.x=lerp(b.g.rotation.x,clamp(-b.vy*0.09,-0.4,0.4),1-Math.exp(-4*dt));
+      b.g.rotation.z=lerp(b.g.rotation.z,clamp(-turnRate*0.85,-0.75,0.75),1-Math.exp(-4*dt));
+      /* batida e planeio alternados; na aproximação, freio com as asas */
+      b.flapT-=dt;
+      if(b.flapT<=0){b.gliding=!b.gliding;b.flapT=b.gliding?fr(1.4,3.4):fr(1.8,4.2);}
+      flapAmp=b.mode==="approach"?1.15:(b.gliding?0.10:1);
+      b.g.userData.headPivot.rotation.y=Math.sin(perf*0.8+b.phase)*0.18;
+      b.g.userData.tail.rotation.x=0.10+clamp(b.vy*0.03,-0.1,0.18);
+    }
+    b.g.position.set(b.x,b.y,b.z);
+    b.g.rotation.y=b.heading;
+    var flap=Math.sin(perf*8.5+b.phase)*0.78*flapAmp;
+    b.g.userData.wings.forEach(function(w){
+      var lag=Math.sin(perf*8.5+b.phase-0.65)*0.55*flapAmp;
+      w.shoulder.rotation.z=w.side*(fold*0.92-flap+(b.gliding&&b.mode==="fly"?0.16:0));
+      w.shoulder.rotation.y=w.side*fold*0.85;
+      w.elbow.rotation.z=w.side*(fold*1.15-lag);
+      w.elbow.rotation.y=w.side*fold*0.5;
+    });
+  });
+}
+function updateFauna(dt){
+  updateTurtles(dt);
+  updateSchools(dt);
+  updateLeapFish(dt);
+  updateBirds(dt);
+}
 
 /* ---------- boto GLB original do usuário (modelo completo) ---------- */
 var boto=new THREE.Group();
@@ -4006,6 +4760,9 @@ function animarBoto(dt,turn,boost,freio,playing){
   if(!rig)return;
   var B=rig.B,k=reduced?0.45:1;
   function suave(a,b,vel){return lerp(a,b,1-Math.exp(-vel*dt));}
+  /* derrotado: o corpo relaxa — batida e remada apagam devagar,
+     nadadeiras caem abertas, sem luta */
+  var relax=deathAnim&&deathAnim.form==="boto"?smooth(0.15,1.5,deathAnim.t):0;
   rig.turbo=suave(rig.turbo,boost?1:0,4);
   rig.freio=suave(rig.freio,freio?1:0,5);
   rig.curva=suave(rig.curva,playing?turn:0,3.5);
@@ -4014,8 +4771,8 @@ function animarBoto(dt,turn,boost,freio,playing){
   /* a fase é acumulada para a batida não "pular" quando a velocidade muda;
      parado, a cauda bate de leve e as nadadeiras remam devagar, só para
      ele se manter no lugar aguardando o comando */
-  rig.fase+=dt*(2.4+vel*7.5);
-  var p=rig.fase,A=(0.28+vel*0.92)*(1-F*0.5)*k;
+  rig.fase+=dt*(2.4+vel*7.5)*(1-relax*0.85);
+  var p=rig.fase,A=(0.28+vel*0.92)*(1-F*0.5)*k*(1-relax*0.94);
   if(player.jumping)A*=0.3;
 
   /* cauda: batida para cima e para baixo, onda que cresce e atrasa até a nadadeira caudal */
@@ -4028,8 +4785,8 @@ function animarBoto(dt,turn,boost,freio,playing){
 
   /* pescoço flexível (marca do boto): a cabeça olha antes do corpo virar
      e varre os lados enquanto "enxerga" por ecolocalização */
-  var varre=(Math.sin(perf*0.83)*0.20+Math.sin(perf*1.9)*0.06)*(1-vel)*(1-Math.abs(c))*k;
-  var canta=rig.canto>0?Math.sin(rig.canto*9)*0.13*Math.min(1,rig.canto):0;
+  var varre=(Math.sin(perf*0.83)*0.20+Math.sin(perf*1.9)*0.06)*(1-vel)*(1-Math.abs(c))*k*(1-relax);
+  var canta=rig.canto>0?Math.sin(rig.canto*9)*0.13*Math.min(1,rig.canto)*(1-relax):0;
   var ar=rig.respiro>0?Math.sin((1-rig.respiro/1.5)*Math.PI):0;
   /* nas curvas o pescoço flexiona um pouco mais para o lado da virada,
      para a ponta do bico aparecer atrás do corpo sem exagerar */
@@ -4043,18 +4800,19 @@ function animarBoto(dt,turn,boost,freio,playing){
      abrem para frear e trabalham uma de cada vez nas curvas */
   [["E",1],["D",-1]].forEach(function(n){
     var s=n[1],nad=B["nad"+n[0]],ponta=B["ponta"+n[0]];
-    var fr=perf*(2.2+vel*2)+(s>0?0:2.2),rema=(1-T)*(1-vel*0.55)*k;
+    var fr=perf*(2.2+vel*2)+(s>0?0:2.2),rema=(1-T)*(1-vel*0.55)*k*(1-relax);
     var dentro=Math.max(0,c*s),fora=Math.max(0,-c*s);
     nad.rotation.set(
       Math.sin(fr+1.4)*0.20*rema+dentro*0.35-F*0.30,               /* passo (torção) */
       s*(Math.cos(fr)*0.24*rema+T*0.55+fora*0.30-F*0.45-dentro*0.15), /* frente/trás */
-      s*(Math.sin(fr)*0.30*rema+T*0.20-dentro*0.45+fora*0.20+F*0.25)); /* bater */
-    ponta.rotation.set(Math.sin(fr+0.5)*0.14*rema,s*T*0.12,s*(Math.sin(fr-1.0)*0.28*rema+Math.sin(p-1.2)*0.04));
+      s*(Math.sin(fr)*0.30*rema+T*0.20-dentro*0.45+fora*0.20+F*0.25+relax*0.38)); /* bater / cair aberta */
+    ponta.rotation.set(Math.sin(fr+0.5)*0.14*rema,s*T*0.12,s*(Math.sin(fr-1.0)*0.28*rema+Math.sin(p-1.2)*0.04+relax*0.30));
   });
 
   /* respiração: de tempos em tempos, na superfície, solta o esguicho */
   rig.respiro=Math.max(0,rig.respiro-dt);
   rig.folego-=dt;
+  if(relax>0.5)rig.folego=Math.max(rig.folego,3);
   if(rig.folego<=0&&!player.jumping&&player.depthM<0.2){
     rig.folego=rr(9,15);rig.respiro=1.5;
     if(playing)exhale();
@@ -4635,6 +5393,9 @@ camera.position.set(3.2,0.72,132);
 var player={x:3.2,z:132,yaw:0.05,pitch:-0.15,y:0.72,vy:0,jumping:false,depth:0,depthM:0,depthVel:0,stayDepth:null,speed:0,roll:0,
   form:"boto",landSide:1,groundY:0,jumpY:0};
 var lives=3,score=0,energy=100,encantadas=0,timeLeft=360,elapsed=0;
+/* sequência de derrota: boto de peito para cima afundando / homem
+   caindo desacordado, antes da tela de fim (ver startDeath) */
+var deathAnim=null;
 var dayT=0.3,sunsetToastDone=false,nightToastDone=false;
 var singCd=0,caughtTimer=0,invuln=0,dangerCd=0,wakeTimer=0,bubbleTimer=0,perf=0,lensDropT=0,wasUnder=false,soundLabelCache='';
 var keys={},held={};
@@ -4646,6 +5407,8 @@ function toast(msg,ms){
   toastTimer=setTimeout(function(){t.style.opacity=0;},ms||3200);
 }
 function resetGame(){
+  clearDeath();
+  resetInputs();
   gameMode="livre";
   player.x=3.2;player.z=132;player.yaw=0.05;player.pitch=-0.15;player.y=0.72;player.vy=0;player.jumping=false;player.depth=0;player.depthM=0;player.depthVel=0;player.stayDepth=null;
   player.form="boto";player.landSide=1;player.groundY=0;player.jumpY=0;player.speed=0;player.roll=0;
@@ -4726,6 +5489,8 @@ function updateHUD(){
   }
 }
 function endGame(won){
+  /* os botões somem com o cartão de fim: nenhum comando fica preso */
+  resetInputs();
   state=won?"won":"lost";document.body.classList.remove("playing");
   el("cardTitle").textContent=won?"A lenda se cumpriu!":"O rio escureceu…";
   el("cardText").innerHTML=won
@@ -4735,6 +5500,236 @@ function endGame(won){
   el("cardMenuBtn").classList.remove("hidden");
   el("card").classList.remove("hidden");
   if(won)successMelody();
+}
+
+/* ---------- morte do personagem (só na derrota, sem gore) ----------
+   Boto pego: vira de peito para cima, nadadeiras relaxadas, e afunda
+   lentamente até sumir sob a superfície. Homem morto em terra: os
+   joelhos cedem, ele cai desacordado de costas/de lado, corpo relaxado
+   no rig do Blender, e a cartola rola para o lado. Durante a cena os
+   controles travam, a câmera acompanha com respeito e o som baixa;
+   no fim, o fluxo normal de derrota (endGame) assume, sem tocar no
+   save nem no progresso. Dano comum (corações restantes) não dispara. */
+/* pose relaxada das pernas do homem desacordado: rotação no eixo x
+   sobre a pose de repouso de cada osso. É aplicada de forma absoluta
+   (slerp da pose do instante do tiro até esta), nunca somada quadro a
+   quadro — o clipe "Parado" não anima coxas/canelas/pés, então o
+   girarOsso acumulava a rotação a cada quadro e as pernas ficavam
+   girando mesmo depois de caído */
+var DEATH_LEG_POSE=[["Left_Thigh",-0.20],["Left_Shin",0.34],
+  ["Right_Thigh",0.07],["Right_Shin",0],
+  ["Left_Foot",0.30],["Right_Foot",0.38]];
+function startDeath(form){
+  if(deathAnim)return;
+  deathAnim={form:form,t:0,done:false,
+    dur:form==="boto"?(reduced?3.0:4.0):(reduced?2.7:3.4),
+    rollP:0,sinkP:0,fallP:0,camP:0,rolled:false,landed:false,
+    hat:null,bubbleT:0,legStart:null,legTarget:null};
+  caughtTimer=0;invuln=999;
+  /* homem: velocidade zera no tiro, sem deslizar nem pedalar no ar;
+     boto mantém o embalo curto de sempre */
+  player.speed=form==="homem"?0:player.speed*0.35;
+  player.jumping=false;player.vy=0;
+  if(form==="homem"&&homemModelo.loaded){
+    deathAnim.legStart={};deathAnim.legTarget={};
+    DEATH_LEG_POSE.forEach(function(lp){
+      var bone=homemModelo.bones[lp[0]],rest=homemModelo.rest[lp[0]];
+      if(!bone||!rest)return;
+      deathAnim.legStart[lp[0]]=bone.quaternion.clone();
+      deathAnim.legTarget[lp[0]]=rest.clone().multiply(
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(lp[1],0,0)));
+    });
+  }
+  duckMusic(deathAnim.dur+0.6);
+  if(AC&&master&&!muted)
+    master.gain.setTargetAtTime(0.42,AC.currentTime,0.55);
+  if(form==="boto"){
+    tone(520,165,1.5,"sine",0.15);
+    splashSound(0.5);
+  }else{
+    tone(300,118,0.85,"sine",0.14);
+  }
+}
+function clearDeath(){
+  if(deathAnim&&deathAnim.hat)restoreHat(deathAnim.hat);
+  deathAnim=null;
+  /* pernas de volta à pose de repouso: sem isso a pose relaxada da
+     queda ficaria no rig até a próxima caminhada dirigir os ossos */
+  if(homemModelo.loaded)DEATH_LEG_POSE.forEach(function(lp){
+    var bone=homemModelo.bones[lp[0]],rest=homemModelo.rest[lp[0]];
+    if(bone&&rest)bone.quaternion.copy(rest);
+  });
+  homem.rotation.set(0,homem.rotation.y,0);
+  el("vignette").style.boxShadow="inset 0 0 120px rgba(180,0,30,0)";
+  if(AC&&master)
+    master.gain.setTargetAtTime(muted?0:0.95,AC.currentTime,0.4);
+}
+function restoreHat(h){
+  if(!h||!h.mesh||!h.parent)return;
+  h.parent.add(h.mesh);
+  h.mesh.position.copy(h.pos);
+  h.mesh.quaternion.copy(h.quat);
+  h.mesh.scale.copy(h.scale);
+}
+function detachHat(){
+  var mesh=null;
+  if(homemModelo.loaded&&homemModelo.bones.Head){
+    var kids=homemModelo.bones.Head.children;
+    for(var i=0;i<kids.length;i++)
+      if(kids[i].name&&kids[i].name.indexOf("Cartola")>=0)mesh=kids[i];
+  }
+  if(!mesh&&homemFallback.userData.hat)mesh=homemFallback.userData.hat;
+  if(!mesh||!mesh.parent)return null;
+  var h={mesh:mesh,parent:mesh.parent,
+    pos:mesh.position.clone(),quat:mesh.quaternion.clone(),
+    scale:mesh.scale.clone(),
+    vx:0,vy:0,vz:0,resting:false};
+  scene.attach(mesh); /* mantém a pose mundial, solta da cabeça */
+  var fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);
+  var rx=Math.cos(player.yaw),rz=-Math.sin(player.yaw);
+  h.vx=rx*1.35-fx*0.85;h.vz=rz*1.35-fz*0.85;h.vy=0.75;
+  return h;
+}
+function updateHat(h,dt){
+  if(!h||h.resting)return;
+  h.vy-=7.5*dt; /* cartola leve: cai flutuando um pouco */
+  h.mesh.position.x+=h.vx*dt;
+  h.mesh.position.y+=h.vy*dt;
+  h.mesh.position.z+=h.vz*dt;
+  var sp=Math.hypot(h.vx,h.vz);
+  if(sp>0.05){
+    var axis=new THREE.Vector3(h.vz/sp,0,-h.vx/sp);
+    h.mesh.rotateOnWorldAxis(axis,sp*dt/0.26);
+  }
+  var gy=groundHeight(h.mesh.position.x,h.mesh.position.z)+0.15;
+  if(h.mesh.position.y<=gy){
+    h.mesh.position.y=gy;
+    if(h.vy<-0.7){h.vy*=-0.32;h.vx*=0.55;h.vz*=0.55;}
+    else{
+      h.vy=0;
+      var fr=Math.exp(-2.4*dt);h.vx*=fr;h.vz*=fr;
+      if(sp<0.10)h.resting=true;
+    }
+  }
+}
+function updateDeath(dt){
+  var d=deathAnim;
+  if(!d)return;
+  if(!d.done)d.t=Math.min(d.t+dt,d.dur);
+  var t=d.t;
+  d.camP=smooth(0,1.4,t);
+  if(d.form==="boto"){
+    d.rollP=smooth(0.10,reduced?1.0:1.45,t);
+    d.sinkP=Math.pow(smooth(reduced?1.05:1.50,d.dur-0.40,t),1.3);
+    if(!d.rolled&&d.rollP>=1){
+      d.rolled=true;
+      burstSplash(player.x,player.z,0.8,26);
+      splashSound(0.4);
+      sonarRing(player.x,player.z,0xbfd9e8);
+    }
+    if(d.sinkP>0&&d.sinkP<1){
+      d.bubbleT-=dt;
+      if(d.bubbleT<=0){
+        d.bubbleT=0.16;
+        var fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);
+        for(var i=0;i<3;i++)
+          spawn(bubbles,player.x+fx*1.1+rr(-0.35,0.35),-0.25,
+            player.z+fz*1.1+rr(-0.35,0.35),
+            rr(-0.12,0.12),rr(0.35,0.6),rr(-0.12,0.12),rr(0.7,1.4));
+      }
+    }
+    el("vignette").style.boxShadow=
+      "inset 0 0 190px rgba(4,20,44,"+(0.22+0.58*d.sinkP).toFixed(3)+")";
+  }else{
+    var fall=smooth(0.30,reduced?0.95:1.30,t);
+    d.fallP=Math.pow(fall,1.55); /* acelera como corpo que desaba */
+    if(!d.landed&&fall>=1){
+      d.landed=true;d.landedT=t;
+      noiseBurst(0.28,210,0.34);
+      tone(92,54,0.32,"sine",0.24);
+      var bx=-Math.sin(player.yaw),bz=-Math.cos(player.yaw);
+      for(var di=0;di<16;di++)
+        spawn(splash,player.x-bx*rr(0.2,1.7)+rr(-0.5,0.5),
+          player.groundY+0.14,player.z-bz*rr(0.2,1.7)+rr(-0.5,0.5),
+          rr(-0.7,0.7),rr(0.3,0.9),rr(-0.7,0.7),rr(0.35,0.7));
+    }
+    if(!d.hat&&d.fallP>0.5)d.hat=detachHat();
+    el("vignette").style.boxShadow=
+      "inset 0 0 180px rgba(18,12,8,"+(0.16+0.42*d.fallP).toFixed(3)+")";
+  }
+  if(!d.done&&t>=d.dur){
+    d.done=true;
+    if(AC&&master)
+      master.gain.setTargetAtTime(muted?0:0.95,AC.currentTime,0.5);
+    endGame(false);
+  }
+}
+/* pose do boto derrotado, sobre a transformada normal da vista:
+   rola até a barriga ficar para cima, sobe um fio à superfície e
+   depois afunda devagar, focinho um pouco erguido, até a água cobrir */
+function deathPoseBoto(){
+  var d=deathAnim;
+  var wiggle=reduced?0:Math.sin(d.t*8.5)*0.13*(1-d.rollP);
+  /* compensa parte da subida da câmera: a barriga fica rente à
+     superfície ao virar, e só então afunda até a água cobrir */
+  boto.position.y+=d.rollP*0.12-d.sinkP*0.95
+    -lerp(0.45,0.20,sideBlend)*d.camP;
+  boto.position.z-=d.sinkP*0.45*(1-sideBlend);
+  boto.position.x+=Math.sin(d.t*0.9)*0.05*d.sinkP;
+  boto.rotation.z=boto.rotation.z*(1-d.rollP)+Math.PI*d.rollP+wiggle;
+  boto.rotation.x+=d.sinkP*0.34-d.rollP*0.10;
+  boto.rotation.y+=Math.sin(d.t*0.7)*0.06*d.sinkP;
+}
+/* pose do homem desacordado, sobre a animação normal: joelhos cedem,
+   cai de costas com leve virada de lado, braços e cabeça relaxados
+   no rig, respiração do idle continua bem de leve */
+function deathPoseHomem(dt){
+  var d=deathAnim,p=d.fallP;
+  var crouch=smooth(0.02,0.34,d.t)*(1-p);
+  var settle=0;
+  if(d.landed&&!reduced){
+    var lt=d.t-(d.landedT||1.30);
+    if(lt>0)settle=Math.sin(lt*10)*0.028*Math.exp(-lt*4.2);
+  }
+  homem.rotation.x=lerp(homem.rotation.x,-1.50,p)+crouch*0.20+settle;
+  homem.rotation.z=lerp(homem.rotation.z,0.32,p);
+  var fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);
+  homem.position.x+=fx*0.30*p;
+  homem.position.z+=fz*0.30*p;
+  homem.position.y=player.y+0.20*p-crouch*0.13;
+  if(homemModelo.loaded&&homemModelo.mixer){
+    /* pernas: pose absoluta, da posição do tiro até a relaxada,
+       assentando antes de pousar e imóvel depois disso — nada de
+       ciclo de caminhada/corrida nem rotação acumulada no chão */
+    if(d.legStart){
+      var legP=smooth(0.04,0.85,d.t);
+      for(var li=0;li<DEATH_LEG_POSE.length;li++){
+        var ln=DEATH_LEG_POSE[li][0],lb=homemModelo.bones[ln];
+        if(lb&&d.legStart[ln]&&d.legTarget[ln])
+          lb.quaternion.slerpQuaternions(d.legStart[ln],d.legTarget[ln],legP);
+      }
+    }
+    if(p>0.003){
+      /* braços/cabeça/peito o "Parado" anima e o mixer repõe a cada
+         quadro, então o gesto somado continua como aprovado */
+      girarOsso("Left_UpperArm",-0.30*p,-0.62*p);
+      girarOsso("Right_UpperArm",0.38*p,0.82*p);
+      girarOsso("Left_Forearm",-0.42*p,0);
+      girarOsso("Right_Forearm",-0.16*p,0);
+      girarOsso("Head",0.16*p,0.52*p);
+      girarOsso("Chest",0.05*p,0.14*p);
+    }
+  }else if(p>0.003){
+    /* reserva procedural: converge para a pose relaxada e para */
+    var u=homemFallback.userData;
+    u.armL.rotation.x=lerp(u.armL.rotation.x,-0.35,p);
+    u.armR.rotation.x=lerp(u.armR.rotation.x,0.45,p);
+    u.armL.rotation.z=lerp(u.armL.rotation.z,-0.85,p);
+    u.armR.rotation.z=lerp(u.armR.rotation.z,1.05,p);
+    u.legL.rotation.x=lerp(u.legL.rotation.x,-0.22,p);
+    u.legR.rotation.x=lerp(u.legR.rotation.x,0.10,p);
+  }
+  if(d.hat)updateHat(d.hat,dt);
 }
 
 /* =====================================================================
@@ -4836,7 +5831,9 @@ var STORY_POS={
   festa:{x:-50,z:95},
   margemFesta:{x:-34,z:95},
   alzira:{x:-57,z:95},
-  medalhao:{x:-16,z:58}
+  medalhao:{x:-16,z:58},
+  joana:{x:-43.5,z:83},
+  colar:{x:-10,z:44}
 };
 var QUESTS={
   M00:{
@@ -4916,6 +5913,31 @@ var QUESTS={
        target:{x:STORY_POS.alzira.x,z:STORY_POS.alzira.z,r:6},
        spawn:{x:-30,z:88,yaw:Math.PI/2,form:"boto"}}
     ]
+  },
+  M03:{
+    id:"M03",title:"O colar perdido",chapter:"ATO_I",chapterLabel:"Ato I",
+    objectives:[
+      {id:"pedido-joana",type:"talk",npc:"joana",title:"Encontre Joana perto do trapiche",
+       hint:"Joana espera no lado sul da festa, olhando para o rio. Chegue perto e toque em CONVERSAR (ou a tecla E).",
+       target:{x:STORY_POS.joana.x,z:STORY_POS.joana.z,r:6},
+       spawn:{x:-48,z:95,yaw:Math.PI/2,form:"homem"}},
+      {id:"voltar-agua-joana",type:"transform",form:"boto",title:"Volte ao rio e vire boto",
+       hint:"Desça até a margem, aproxime-se da água e toque em 🐬 VIRAR BOTO (ou a tecla T). A correnteza levou o colar rio abaixo.",
+       target:{x:STORY_POS.margemFesta.x,z:STORY_POS.margemFesta.z,r:14},
+       spawn:{x:-45.5,z:86,yaw:-Math.PI/2,form:"homem"}},
+      {id:"localizar-colar",type:"echo",title:"Localize o colar pelo eco do canto",
+       hint:"Nade rio abaixo e cante (♪ ou tecla F): quanto mais perto, mais forte o tinido das contas responde. Mergulhe perto do marcador.",
+       target:{x:STORY_POS.colar.x,z:STORY_POS.colar.z,r:10},
+       spawn:{x:-26,z:66,yaw:-0.55,form:"boto"}},
+      {id:"recuperar-colar",type:"recover",title:"Recupere o colar preso no galho",
+       hint:"Mergulhe até perto do brilho dourado e segure RECUPERAR (ou a tecla E) até a barra encher — pode guiar ao mesmo tempo.",
+       target:{x:STORY_POS.colar.x,z:STORY_POS.colar.z,r:11},
+       spawn:{x:-17,z:53,yaw:-0.55,form:"boto"}},
+      {id:"entregar-colar",type:"talk",npc:"joana",form:"homem",title:"Entregue o colar a Joana",
+       hint:"Volte à margem da festa, vire homem de branco (T) e entregue o colar a Joana, perto do trapiche.",
+       target:{x:STORY_POS.joana.x,z:STORY_POS.joana.z,r:6},
+       spawn:{x:-30,z:80,yaw:Math.PI/2,form:"boto"}}
+    ]
   }
 };
 
@@ -4953,8 +5975,23 @@ function storyCheckpoint(){
    mais velho, misterioso, grave e pausado, pt-BR — a voz aprovada).
    Só os NPCs com diálogo têm voz gravada, em assets/vozes/: Seu Firmino
    com voz masculina de idoso, Dona Alzira com voz feminina mais velha e
-   Rosa/Benedita com vozes femininas mais jovens e distintas. Os MP3 de
-   cada conversa carregam sob demanda ao iniciá-la, não na abertura.
+   Rosa/Benedita/Joana com vozes femininas distintas. As falas foram
+   regravadas com emoção do momento (preocupação, alegria, alívio,
+   reverência) na interpretação do texto falado; a legenda não muda.
+   Vozes de produção (manter sempre as mesmas, como a do narrador):
+   alzira=avocado_v2:vdc_6534_pt_br_5851170f, rosa=avocado_v2:vdc_11859_pt_br,
+   benedita=avocado_v2:MAI_01_pt_br_4245240a, firmino=avocado_v2:vd_c8_pt_br_e8ef447d3024,
+   joana=avocado_v2:vd_c8_pt_br_cc20a0345210 (todas pt_BR).
+   Nos fragmentos da cantiga, a personagem entoa o verso a capela
+   (arquivos *-acapela.mp3: introdução falada + verso pausado na
+   própria voz natural, sem violão e sem pitch shift — a versão
+   melodizada com violão foi rejeitada pelo Éder por soar aguda
+   demais). Amostra curta para aprovação em
+   vozes/amostra-fragmento-acapela.mp3; se o canto a capela não
+   convencer, o padrão volta ao fragmento falado com emoção
+   (arquivos *-verso.mp3 / *-escolheu.mp3 / *-obrigada.mp3, mantidos
+   como reserva). Fragmentos futuros seguem o padrão aprovado.
+   Os MP3 de cada conversa carregam sob demanda ao iniciá-la.
    A síntese do navegador fica só como reserva se um arquivo falhar,
    já no perfil (gênero/idade) de quem está falando. */
 var Narrator={
@@ -4965,7 +6002,8 @@ var Narrator={
     firmino:{gender:"m",pitch:0.66,rate:0.88},
     alzira:{gender:"f",pitch:0.82,rate:0.86},
     rosa:{gender:"f",pitch:1.12,rate:1.0},
-    benedita:{gender:"f",pitch:1.02,rate:0.96}
+    benedita:{gender:"f",pitch:1.02,rate:0.96},
+    joana:{gender:"f",pitch:0.94,rate:0.98}
   },
   files:["prologo-01-volta-ao-entardecer.mp3","prologo-02-festa-sao-joao.mp3",
     "prologo-03-voce-e-o-boto.mp3","prologo-04-canto-responde.mp3",
@@ -4989,6 +6027,17 @@ var Narrator={
       a.preload="auto";
       try{a.load();}catch(e){}
       self.preloaded.push(a);
+    });
+  },
+  /* narração nova (M03 em diante) também sob demanda, sem pesar a abertura */
+  preloadNarration:function(files){
+    var self=this;
+    (files||[]).forEach(function(f){
+      if(self.voicePreloaded["narracao/"+f])return;
+      var a=new Audio("assets/narracao/"+f);
+      a.preload="auto";
+      try{a.load();}catch(e){}
+      self.voicePreloaded["narracao/"+f]=a;
     });
   },
   preloadVoices:function(files){
@@ -5675,12 +6724,12 @@ function nameLabel(text,gold){
 var festaNPCs=[];
 function addFestaNPC(id,name,g,x,z,role){
   g.position.set(x,groundHeight(x,z)+0.05,z);
-  g.add(nameLabel(name,id==="alzira"));
+  g.add(nameLabel(name,id==="alzira"||id==="joana"));
   festaGroup.add(g);
   var npc={id:id,name:name,g:g,x:x,z:z,role:role,phase:Math.random()*6.28,
            baseY:g.position.y,baseYaw:g.rotation.y};
   festaNPCs.push(npc);
-  addCollider(x,z,0.42,groundHeight(x,z)-0.5,groundHeight(x,z)+2.4,"historia");
+  npc.collider=addCollider(x,z,0.42,groundHeight(x,z)-0.5,groundHeight(x,z)+2.4,"historia");
   return npc;
 }
 (function buildAto1Festa(){
@@ -5711,6 +6760,19 @@ function addFestaNPC(id,name,g,x,z,role){
   var caneTop=new THREE.Mesh(new THREE.SphereGeometry(0.052,10,8),mat(0xc9a86a,0.4,0.5));
   caneTop.position.set(0.29,1.03,0.16);alz.add(caneTop);
   addFestaNPC("alzira","Dona Alzira",alz,STORY_POS.alzira.x,STORY_POS.alzira.z,"alzira");
+  /* Joana (M03): prática e determinada, vestido azul-petróleo de listras,
+     trança, avental e uma bacia de roupa ao lado — o colar sumiu no rio.
+     Nasce invisível e só entra em cena quando a M03 começa. */
+  var joa=makeWoman(0x1f7a8c,0x96603c,0x17100c,{
+    height:1.70,build:1.0,hairStyle:"tranca",pattern:"listras",
+    accent:0xf6c945,apron:true,priority:0});
+  joa.rotation.y=Math.PI/2; /* de frente para o rio */
+  var basin=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.26,0.22,14),mat(0x2e6ea8,0.7));
+  basin.position.set(0.55,0.11,0.35);joa.add(basin);
+  var clothPile=new THREE.Mesh(new THREE.SphereGeometry(0.24,12,9),mat(0xfff6e8,0.95));
+  clothPile.scale.set(1,0.45,1);clothPile.position.set(0.55,0.24,0.35);joa.add(clothPile);
+  var joanaNpc=addFestaNPC("joana","Joana",joa,STORY_POS.joana.x,STORY_POS.joana.z,"joana");
+  joanaNpc.g.visible=false;
   /* moradores de fundo: conversa em dupla e tocador de zabumba */
   [[-52.5,88.2,0x2e9cca,1.2],[-53.6,89.3,0xf6c945,-1.9]].forEach(function(cfg,i){
     var w=makeWoman(cfg[2],i?0x8a5a3b:0xb07a4e,i?0x241612:0x3a2418,{
@@ -5864,9 +6926,84 @@ var medalhao=new THREE.Group();
   medalhao.visible=false;
   storyGroup.add(medalhao);
 })();
+/* colar perdido de Joana (M03): contas azuis e ouro, preso num galho
+   submerso rio abaixo — brilha dourado, diferente da prata do medalhão */
+var colar=new THREE.Group();
+(function buildColar(){
+  var gold=new THREE.MeshStandardMaterial({color:0xf2c14e,roughness:0.25,metalness:0.9,
+    emissive:0xa8741a,emissiveIntensity:0.45});
+  var branch=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.14,2.6,8),mat(0x4a3826,1));
+  branch.rotation.z=1.15;branch.rotation.y=0.5;branch.position.set(0,-0.25,0);colar.add(branch);
+  var twig=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.06,1.1,7),mat(0x5a4630,1));
+  twig.rotation.z=0.5;twig.position.set(0.45,0.15,0.15);colar.add(twig);
+  for(var bi=0;bi<16;bi++){
+    var ba=bi/16*Math.PI*2;
+    var bead=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,8),
+      bi%2?gold:new THREE.MeshStandardMaterial({color:0x2e9cca,roughness:0.3,metalness:0.15,
+        emissive:0x145a7a,emissiveIntensity:0.55}));
+    bead.position.set(Math.cos(ba)*0.34,Math.sin(ba)*0.42,Math.sin(ba*2)*0.05);
+    colar.add(bead);
+  }
+  var pendant=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.34,12),
+    new THREE.MeshStandardMaterial({color:0x35c4b5,roughness:0.25,metalness:0.2,
+      emissive:0x177a6e,emissiveIntensity:0.7}));
+  pendant.rotation.x=Math.PI;pendant.position.set(0,-0.58,0.03);colar.add(pendant);
+  var glow=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffe2a0,
+    transparent:true,opacity:0.65,depthWrite:false,blending:THREE.AdditiveBlending}));
+  glow.scale.set(2.6,2.6,1);colar.add(glow);
+  colar.userData={glow:glow};
+  colar.position.set(STORY_POS.colar.x,-2.35,STORY_POS.colar.z);
+  colar.visible=false;
+  storyGroup.add(colar);
+})();
 function festaNPC(id){
   for(var i=0;i<festaNPCs.length;i++)if(festaNPCs[i].id===id)return festaNPCs[i];
   return null;
+}
+/* morador que anda pela festa: vai em curva suave, para no fim do
+   trajeto para olhar em volta, vira aos poucos (nada de meia-volta
+   instantânea) e volta — às vezes apressado, correndo de verdade,
+   o que faz o clipe de corrida do rig tocar. Devolve posição, rumo
+   e velocidade real para a animação acompanhar o passo. */
+function walkerStep(pa,dt){
+  if(!pa.state){
+    pa.state="walk";pa.curSpeed=0;pa.timer=0;pa.pace=pa.speed;
+    pa.curveSide=Math.random()<0.5?-1:1;
+    pa.x=lerp(pa.x0,pa.x1,pa.t);pa.z=lerp(pa.z0,pa.z1,pa.t);
+    pa.heading=Math.atan2((pa.x1-pa.x0)*pa.dir,(pa.z1-pa.z0)*pa.dir);
+  }
+  var endX=pa.dir>0?pa.x1:pa.x0,endZ=pa.dir>0?pa.z1:pa.z0;
+  if(pa.state==="pause"){
+    pa.curSpeed=Math.max(0,pa.curSpeed-2.2*dt);
+    pa.timer-=dt;
+    if(pa.timer<=0)pa.state="turn";
+  }else if(pa.state==="turn"){
+    pa.curSpeed=Math.max(0,pa.curSpeed-2.2*dt);
+    var wantH=Math.atan2(endX-pa.x,endZ-pa.z);
+    pa.heading=turnToward(pa.heading,wantH,1.9*dt);
+    if(Math.abs(wrapAng(wantH-pa.heading))<0.07){
+      pa.state="walk";
+      pa.pace=Math.random()<0.30?fr(3.05,3.55):pa.speed*fr(0.92,1.12);
+      pa.curveSide=Math.random()<0.5?-1:1;
+    }
+  }else{
+    var plen=Math.hypot(pa.x1-pa.x0,pa.z1-pa.z0)||1;
+    var prog=((pa.x-pa.x0)*(pa.x1-pa.x0)+(pa.z-pa.z0)*(pa.z1-pa.z0))/(plen*plen);
+    var perpX=-(pa.z1-pa.z0)/plen,perpZ=(pa.x1-pa.x0)/plen;
+    var bow=Math.sin(clamp(prog,0,1)*Math.PI)*0.75*pa.curveSide;
+    var tx=endX+perpX*bow,tz=endZ+perpZ*bow;
+    var distEnd=Math.hypot(endX-pa.x,endZ-pa.z);
+    var wantH2=Math.atan2(tx-pa.x,tz-pa.z);
+    pa.heading=turnToward(pa.heading,wantH2,(pa.curSpeed>2.4?1.5:2.3)*dt);
+    var goal=distEnd<1.4?Math.max(0.35,pa.pace*distEnd/1.4):pa.pace;
+    pa.curSpeed+=clamp(goal-pa.curSpeed,-2.4*dt,1.9*dt);
+    pa.x+=Math.sin(pa.heading)*pa.curSpeed*dt;
+    pa.z+=Math.cos(pa.heading)*pa.curSpeed*dt;
+    if(distEnd<0.5){
+      pa.dir*=-1;pa.state="pause";pa.timer=fr(1.6,4.4);
+    }
+  }
+  return pa;
 }
 function updateFestaNPCs(dt){
   festaNPCs.forEach(function(n){
@@ -5875,24 +7012,38 @@ function updateFestaNPCs(dt){
     var dist=Math.hypot(dx,dz);
     var near=gameMode==="historia"&&state==="playing"&&dist<8;
     if(n.role==="anda"&&n.path){
-      var pa=n.path;
-      var plen=Math.hypot(pa.x1-pa.x0,pa.z1-pa.z0)||1;
-      pa.t+=pa.dir*pa.speed*dt/plen;
-      if(pa.t>1){pa.t=1;pa.dir=-1;}
-      if(pa.t<0){pa.t=0;pa.dir=1;}
-      n.x=lerp(pa.x0,pa.x1,pa.t);n.z=lerp(pa.z0,pa.z1,pa.t);
+      var pa=walkerStep(n.path,dt);
+      n.x=pa.x;n.z=pa.z;
       n.g.position.set(n.x,groundHeight(n.x,n.z)+0.05,n.z);
-      n.g.rotation.y=Math.atan2((pa.x1-pa.x0)*pa.dir,(pa.z1-pa.z0)*pa.dir);
-      if(u.npc)u.npc.walkSpeed=pa.speed;
+      n.g.rotation.y=pa.heading;
+      if(u.npc)u.npc.walkSpeed=pa.curSpeed;
       u.armL.rotation.x=0;u.armR.rotation.x=0;
       u.armL.rotation.z=0.06;u.armR.rotation.z=-0.06;
-      u.head.rotation.y=Math.sin(perf*0.6+n.phase)*0.18;
+      /* parado no fim do trajeto, olha em volta antes de virar */
+      u.head.rotation.y=pa.state==="pause"
+        ?Math.sin(perf*0.85+n.phase)*0.55
+        :Math.sin(perf*0.6+n.phase)*0.18;
     }else if(n.role==="danca"&&!near){
       n.g.position.y=n.baseY+Math.abs(Math.sin(perf*3.4+n.phase))*0.10;
       n.g.rotation.y=n.baseYaw+Math.sin(perf*1.7+n.phase)*0.7;
       u.armL.rotation.x=-2.4+Math.sin(perf*3.4+n.phase)*0.5;
       u.armR.rotation.x=-2.4-Math.sin(perf*3.4+n.phase)*0.5;
       u.armL.rotation.z=0.5;u.armR.rotation.z=-0.5;
+    }else if(n.role==="joana"){
+      /* Joana: uma mão no pescoço, onde o colar ficava, olhando o rio;
+         vira para o jogador quando ele chega perto */
+      n.g.position.y=n.baseY+Math.sin(perf*1.8+n.phase)*0.02;
+      u.armR.rotation.x=-1.05+Math.sin(perf*1.4+n.phase)*0.08;
+      u.armR.rotation.z=-0.35;
+      u.armL.rotation.x=Math.sin(perf*1.5+n.phase)*0.14-0.08;
+      u.armL.rotation.z=0.28;
+      u.head.rotation.x=near?0:0.14;
+      u.head.rotation.y=Math.sin(perf*0.6+n.phase)*0.12;
+      var jYaw=near?Math.atan2(dx,dz):n.baseYaw;
+      var jdy=jYaw-n.g.rotation.y;
+      while(jdy>Math.PI)jdy-=Math.PI*2;
+      while(jdy<-Math.PI)jdy+=Math.PI*2;
+      n.g.rotation.y+=clamp(jdy,-dt*2.6,dt*2.6);
     }else if(n.role==="toca"){
       n.g.position.y=n.baseY+Math.abs(Math.sin(perf*3.4+n.phase))*0.04;
       u.armL.rotation.x=-0.9+Math.sin(perf*6.8+n.phase)*0.45;
@@ -5919,6 +7070,11 @@ function updateFestaNPCs(dt){
     medalhao.position.y=-2.55+Math.sin(perf*1.3)*0.10;
     medalhao.userData.glow.material.opacity=0.5+Math.sin(perf*2.4)*0.2;
   }
+  if(colar.visible){
+    colar.rotation.y=perf*0.45;
+    colar.position.y=-2.35+Math.sin(perf*1.25)*0.09;
+    colar.userData.glow.material.opacity=0.5+Math.sin(perf*2.6)*0.2;
+  }
 }
 
 /* ---------- Diário das Lendas (mínimo: registros desbloqueáveis) ---------- */
@@ -5930,7 +7086,11 @@ var DIARY=[
   {id:"alzira",cat:"Personagens",title:"Dona Alzira",
    text:"A mais velha da vila, guardiã da memória do rio. Ela conhece a cantiga antiga e sabe quem guarda cada pedaço dela: seis mulheres, seis vozes. Olhou para a cartola, depois para o rio — ela sabe."},
   {id:"fragmento1",cat:"Artefatos",title:"Fragmento 1 da cantiga — o medalhão",
-   text:"O medalhão de prata da família de Dona Alzira, com uma vitória-régia gravada, dormia no fundo do rio. Devolvido às mãos dela, a cantiga lembrou do primeiro verso: a voz de quem guarda a memória."}
+   text:"O medalhão de prata da família de Dona Alzira, com uma vitória-régia gravada, dormia no fundo do rio. Devolvido às mãos dela, a cantiga lembrou do primeiro verso: a voz de quem guarda a memória."},
+  {id:"joana",cat:"Personagens",title:"Joana",
+   text:"Prática e determinada, Joana não deixa o rio ficar com o que é da família dela. O colar de contas azuis e ouro era da mãe, que cantava com ele no pescoço — e foi segurando esse colar que Joana aprendeu o segundo verso da cantiga."},
+  {id:"fragmento2",cat:"Artefatos",title:"Fragmento 2 da cantiga — o colar",
+   text:"Levado pela correnteza e preso num galho submerso, o colar de Joana tinia debaixo da água quando o canto do boto passava. Devolvido às mãos dela, a cantiga lembrou do segundo verso: a voz de quem não desiste do rio."}
 ];
 function diaryUnlock(id,silent){
   if(story.discovered.indexOf(id)>=0)return;
@@ -5945,6 +7105,8 @@ function diarySyncFromProgress(){
     diaryUnlock("vila",true);diaryUnlock("alzira",true);
   }
   if(story.songFragments>=1)diaryUnlock("fragmento1",true);
+  if(story.flags.conheceuJoana||story.songFragments>=2)diaryUnlock("joana",true);
+  if(story.songFragments>=2)diaryUnlock("fragmento2",true);
 }
 function renderDiary(){
   el("diaryFrag").textContent=story.songFragments+"/6";
@@ -5972,9 +7134,16 @@ el("diaryClose").addEventListener("click",function(){toggleDiary(false);});
 /* ---------- HUD da história ---------- */
 function refreshStoryHUD(){
   var q=storyQuest(),obj=storyObjective();
+  var joanaNpc=festaNPC("joana");
+  if(joanaNpc){
+    joanaNpc.g.visible=gameMode==="historia"&&
+      (story.questId==="M03"||story.completedQuests.indexOf("M03")>=0);
+    /* invisível antes da M03, ela também não bloqueia a passagem */
+    if(joanaNpc.collider)joanaNpc.collider.form=joanaNpc.g.visible?"historia":"off";
+  }
   document.body.classList.toggle("ato1",gameMode==="historia"&&story.questId!=="M00");
   el("storyCap").textContent=q?(q.chapterLabel+" · "+q.title):"Modo História";
-  var titleTxt=obj?obj.title:(story.questId==="M00"?"Prólogo concluído":"Ato I concluído");
+  var titleTxt=obj?obj.title:(story.questId==="M00"?"Prólogo concluído":"Etapa concluída");
   if(obj&&obj.type==="talkCount")
     titleTxt+=" ("+Math.min((story.flags.falados||[]).length,obj.need)+"/"+obj.need+")";
   el("storyObjTitle").textContent=titleTxt;
@@ -6053,6 +7222,9 @@ function applyModeUI(){
   updateHUD();
 }
 function enterGameCommon(){
+  /* entrar no jogo sempre sem comando preso do menu/cartão */
+  resetInputs();
+  gpNeutralRequired=true;
   closeAudioPanel();
   unlockAudio();startAmbient();
   musicMode="game";menuExited=false;
@@ -6113,6 +7285,13 @@ function storyLoadData(data){
   if(story.objectiveIndex>=QUESTS[qid].objectives.length){
     if(qid==="M00"){story.questId="M01";story.objectiveIndex=0;}
     else if(qid==="M01"){story.questId="M02";story.objectiveIndex=0;}
+    else if(qid==="M02"){story.questId="M03";story.objectiveIndex=0;}
+  }
+  /* save de quem já concluiu a M02 (antes da M03 existir): continua
+     direto para o colar da Joana, sem perder fragmentos/confiança */
+  if(story.completedQuests.indexOf("M02")>=0&&
+     story.completedQuests.indexOf("M03")<0&&story.questId!=="M03"){
+    story.questId="M03";story.objectiveIndex=0;
   }
   storyApplySettings(data);
 }
@@ -6163,9 +7342,9 @@ function startStory(resume){
   applyModeUI();refreshStoryHUD();updateStoryMarker();
   enterGameCommon();
   DialogueManager.clear();
-  if(data&&story.completedQuests.indexOf("M02")>=0){
+  if(data&&story.completedQuests.indexOf("M03")>=0){
     storyCheckpoint();
-    showAto1End(true);
+    showM03End(true);
     return;
   }
   storyCheckpoint();
@@ -6186,6 +7365,13 @@ function startStory(resume){
       {who:"Narração",text:"Na noite seguinte, a vila acendeu a fogueira. E o rio, que nunca esquece um chamado, empurrou você para a margem.",dur:8.5,audio:"ato1-01-noite-seguinte.mp3"}
     ]);
     toast("🌕 Ato I — O desconhecido da festa",3000);
+  }else if(story.questId==="M03"&&story.objectiveIndex===0&&!story.flags.m03Comecou){
+    story.flags.m03Comecou=true;storyCheckpoint();
+    Narrator.preloadNarration(["m03-02-colar-correnteza.mp3","m03-03-eco-das-contas.mp3"]);
+    DialogueManager.say([
+      {who:"Narração",text:"Na noite seguinte, a festa acendeu de novo. Perto do trapiche, Joana olhava para a água como quem espera uma resposta — e o rio, outra vez, chamava pelo homem de branco.",dur:13.4,audio:"m03-01-joana-espera.mp3"}
+    ]);
+    toast("🌕 Ato I — O colar perdido",3000);
   }else{
     toast("✓ Ato I retomado — "+storyQuest().title,2800);
   }
@@ -6221,6 +7407,7 @@ function completeObjective(){
   story.interactHold=0;clearInteractSources();
   el("btnInteract").classList.remove("show");
   var next=storyObjective();
+  if(next&&next.type==="echo")story.echoSung=false;
   if(next){
     storyCheckpoint();refreshStoryHUD();updateStoryMarker();
     toast("✓ "+obj.title,2200);
@@ -6234,7 +7421,11 @@ function completeObjective(){
     storyCheckpoint();refreshStoryHUD();updateStoryMarker();
     toast("✓ M01 concluída — nova missão: A cantiga esquecida",3400);
   }else if(qid==="M02"){
-    story.endPending=true;story.endKind="ato1";
+    story.questId="M03";story.objectiveIndex=0;
+    storyCheckpoint();refreshStoryHUD();updateStoryMarker();
+    toast("✓ M02 concluída — nova missão: O colar perdido",3400);
+  }else if(qid==="M03"){
+    story.endPending=true;story.endKind="m03";
     storyCheckpoint();refreshStoryHUD();updateStoryMarker();
   }else{
     /* M00: finishExamining conduz a narração final e o cartão do Prólogo */
@@ -6258,15 +7449,19 @@ function storyOnAction(type){
     }
     completeObjective();
   }else if(type==="sing"&&(obj.type==="echo"||obj.type==="recover")){
-    /* pista de canto/eco: a prata responde, mais forte quanto mais perto */
-    var d=Math.hypot(STORY_POS.medalhao.x-player.x,STORY_POS.medalhao.z-player.z);
-    sonarRing(STORY_POS.medalhao.x,STORY_POS.medalhao.z,0x7df0d4);
-    burstNotes(STORY_POS.medalhao.x,1.2,STORY_POS.medalhao.z,10);
+    /* pista de canto/eco: o objeto responde, mais forte quanto mais perto */
+    var itemPos=story.questId==="M03"?STORY_POS.colar:STORY_POS.medalhao;
+    var d=Math.hypot(itemPos.x-player.x,itemPos.z-player.z);
+    sonarRing(itemPos.x,itemPos.z,story.questId==="M03"?0xffd166:0x7df0d4);
+    burstNotes(itemPos.x,1.2,itemPos.z,10);
     tone(1568,2093,0.5,"sine",clamp(0.34-d/160,0.06,0.32),0.55);
     tone(2093,1568,0.45,"sine",clamp(0.28-d/180,0.05,0.26),1.0);
     if(!story.echoSung){
       story.echoSung=true;
-      DialogueManager.say([{who:"Narração",text:"Seu canto bate no fundo e volta diferente. Alguma coisa de prata está respondendo.",dur:7.4,audio:"ato1-06-eco-de-prata.mp3"}]);
+      if(story.questId==="M03")
+        DialogueManager.say([{who:"Narração",text:"Seu canto bate no fundo e volta tinindo, miúdo. Contas de vidro e ouro estão respondendo debaixo da água.",dur:8.5,audio:"m03-03-eco-das-contas.mp3"}]);
+      else
+        DialogueManager.say([{who:"Narração",text:"Seu canto bate no fundo e volta diferente. Alguma coisa de prata está respondendo.",dur:7.4,audio:"ato1-06-eco-de-prata.mp3"}]);
     }else{
       toast(d<14?"♪ O eco volta forte — está bem aqui embaixo!":
             d<32?"♪ O eco responde perto daqui…":"♪ O eco volta fraquinho, de longe…",2600);
@@ -6332,11 +7527,15 @@ el("btnInteract").addEventListener("pointerdown",function(e){
   try{el("btnInteract").setPointerCapture(e.pointerId);}catch(err){}
   storyInteractDown("ptr:"+e.pointerId);
 });
-["pointerup","pointercancel"].forEach(function(ev){
+["pointerup","pointercancel","lostpointercapture"].forEach(function(ev){
   el("btnInteract").addEventListener(ev,function(e){
     storyInteractUp("ptr:"+e.pointerId);
   });
+  window.addEventListener(ev,function(e){
+    storyInteractUp("ptr:"+e.pointerId);
+  });
 });
+el("btnInteract").addEventListener("contextmenu",function(e){e.preventDefault();});
 
 /* ---------- diálogos do Ato I: moradores com agência, escolhas simples ----------
    Cada NPC com diálogo tem voz gravada própria (assets/vozes/), tocada
@@ -6348,27 +7547,27 @@ var NPC_TALK={
     prompt:"Boa noite, desconhecido! Chegou bem na hora da quadrilha. O senhor dança ou só olha de longe, que nem boto curioso?",
     options:[
       {label:"“Dançar, se a senhora ensinar.”",lines:[
-        {who:"Rosa",voice:"rosa",audio:"vozes/rosa-02-dancar.mp3",text:"Então presta atenção no compasso, que amanhã tem apresentação e eu não aceito par desengonçado. Rosa, ao seu dispor!",dur:5.2}]},
+        {who:"Rosa",voice:"rosa",audio:"vozes/rosa-02-dancar.mp3",text:"Então presta atenção no compasso, que amanhã tem apresentação e eu não aceito par desengonçado. Rosa, ao seu dispor!",dur:7.8}]},
       {label:"“Vim ouvir a música da vila.”",lines:[
-        {who:"Rosa",voice:"rosa",audio:"vozes/rosa-03-musica.mp3",text:"Ouvir é bom, mas festa boa se faz com o pé no chão. Sou Rosa — guardo o ritmo dessa vila, e um pedaço de uma cantiga antiga.",dur:5.6}]}
+        {who:"Rosa",voice:"rosa",audio:"vozes/rosa-03-musica.mp3",text:"Ouvir é bom, mas festa boa se faz com o pé no chão. Sou Rosa — guardo o ritmo dessa vila, e um pedaço de uma cantiga antiga.",dur:10.0}]}
     ]},
   benedita:{voice:"benedita",audio:"vozes/benedita-01-pergunta.mp3",
     files:["benedita-01-pergunta.mp3","benedita-02-acredita.mp3","benedita-03-vento.mp3"],
     prompt:"O senhor também ouviu? Um assobio fino, vindo da mata alagada, sempre depois que a zabumba para. Ninguém acredita em mim.",
     options:[
       {label:"“Eu acredito. O rio assobia.”",lines:[
-        {who:"Benedita",voice:"benedita",audio:"vozes/benedita-02-acredita.mp3",text:"Então o senhor escuta como eu. Benedita. Quando a festa acalmar, vou seguir esse assobio — e talvez precise de companhia que conheça a água.",dur:5.8}]},
+        {who:"Benedita",voice:"benedita",audio:"vozes/benedita-02-acredita.mp3",text:"Então o senhor escuta como eu. Benedita. Quando a festa acalmar, vou seguir esse assobio — e talvez precise de companhia que conheça a água.",dur:10.1}]},
       {label:"“Pode ser só o vento nas folhas.”",lines:[
-        {who:"Benedita",voice:"benedita",audio:"vozes/benedita-03-vento.mp3",text:"Vento não responde em três notas, moço. Mas obrigada por parar para ouvir — a maioria nem para. Sou Benedita.",dur:5.2}]}
+        {who:"Benedita",voice:"benedita",audio:"vozes/benedita-03-vento.mp3",text:"Vento não responde em três notas, moço. Mas obrigada por parar para ouvir — a maioria nem para. Sou Benedita.",dur:8.9}]}
     ]},
   firmino:{voice:"firmino",audio:"vozes/firmino-01-pergunta.mp3",
     files:["firmino-01-pergunta.mp3","firmino-02-festa.mp3","firmino-03-ajuda.mp3"],
     prompt:"Terno branco, cartola, chegando do rio a esta hora… O senhor não é daqui, é? Sou Firmino, pescador. Conheço cada canoa desta margem.",
     options:[
       {label:"“Vim para a festa, Seu Firmino.”",lines:[
-        {who:"Seu Firmino",voice:"firmino",audio:"vozes/firmino-02-festa.mp3",text:"Festa é para todos. Só não mexa nas redes de ninguém, que rede custa caro — e ultimamente os peixes andam sumindo, ninguém sabe por quê.",dur:5.8}]},
+        {who:"Seu Firmino",voice:"firmino",audio:"vozes/firmino-02-festa.mp3",text:"Festa é para todos. Só não mexa nas redes de ninguém, que rede custa caro — e ultimamente os peixes andam sumindo, ninguém sabe por quê.",dur:11.5}]},
       {label:"“O rio está pedindo ajuda?”",lines:[
-        {who:"Seu Firmino",voice:"firmino",audio:"vozes/firmino-03-ajuda.mp3",text:"…O senhor fala que nem a Dona Alzira. Peixe sumindo, boto preso em rede abandonada. Se veio ajudar, a vila agradece. Se veio encantar alguém, eu estou de olho.",dur:6.2}]}
+        {who:"Seu Firmino",voice:"firmino",audio:"vozes/firmino-03-ajuda.mp3",text:"…O senhor fala que nem a Dona Alzira. Peixe sumindo, boto preso em rede abandonada. Se veio ajudar, a vila agradece. Se veio encantar alguém, eu estou de olho.",dur:13.9}]}
     ]}
 };
 function talkDone(npcId){
@@ -6404,6 +7603,13 @@ function startTalk(obj){
     }),talk.audio,talk.voice);
     return;
   }
+  if(obj.npc==="joana"){
+    story.talkingTo="joana";
+    if(obj.id==="pedido-joana")talkJoanaPedido();
+    else if(obj.id==="entregar-colar")talkJoanaEntrega();
+    else story.talkingTo=null;
+    return;
+  }
   if(obj.npc!=="alzira")return;
   story.talkingTo="alzira";
   if(obj.id==="alzira")talkAlziraIntro();
@@ -6426,12 +7632,12 @@ function talkAlziraIntro(){
   DialogueManager.choice("Dona Alzira",
     "Então é você. O rio andou assobiando seu nome a semana inteira, rapaz. Sabe por que a pedra acendeu para você?",[
     {label:"“A pedra falou de seis vozes.”",onDone:fim,lines:[
-      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-02-seis-mulheres.mp3",text:"Seis mulheres desta vila guardam, cada uma, um pedaço de uma cantiga antiga. Juntas, elas lembram ao rio quem ele é.",dur:5.8},
-      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-03-fragmento.mp3",text:"Eu guardo o primeiro pedaço. Mas fragmento não se entrega a desconhecido: se entrega a quem ajuda.",dur:5.2},
+      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-02-seis-mulheres.mp3",text:"Seis mulheres desta vila guardam, cada uma, um pedaço de uma cantiga antiga. Juntas, elas lembram ao rio quem ele é.",dur:10.7},
+      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-03-fragmento.mp3",text:"Eu guardo o primeiro pedaço. Mas fragmento não se entrega a desconhecido: se entrega a quem ajuda.",dur:8.9},
       {who:"Narração",text:"Seis mulheres guardam, cada uma, um pedaço da cantiga. Sem ela, o rio perde a memória — e o encanto, a força.",dur:8.6,audio:"ato1-04-seis-vozes.mp3"}]},
     {label:"“Vim só para a festa, Dona Alzira.”",onDone:fim,lines:[
-      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-04-festa.mp3",text:"Festa também é verdade — metade dela. A outra metade está na cartola que o senhor não tira nem para cumprimentar.",dur:5.6},
-      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-05-cantiga.mp3",text:"Seis mulheres guardam os pedaços de uma cantiga antiga. O primeiro é meu — e fragmento se entrega a quem ajuda, não a quem só passa.",dur:6.0},
+      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-04-festa.mp3",text:"Festa também é verdade — metade dela. A outra metade está na cartola que o senhor não tira nem para cumprimentar.",dur:7.8},
+      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-05-cantiga.mp3",text:"Seis mulheres guardam os pedaços de uma cantiga antiga. O primeiro é meu — e fragmento se entrega a quem ajuda, não a quem só passa.",dur:11.2},
       {who:"Narração",text:"Seis mulheres guardam, cada uma, um pedaço da cantiga. Sem ela, o rio perde a memória — e o encanto, a força.",dur:8.6,audio:"ato1-04-seis-vozes.mp3"}]}
   ],"vozes/alzira-01-pergunta.mp3","alzira");
 }
@@ -6441,15 +7647,15 @@ function talkAlziraPedido(){
   DialogueManager.choice("Dona Alzira",
     "Meu medalhão de prata, com a vitória-régia que meu pai gravou, caiu do trapiche na cheia passada. Está no fundo, rio abaixo da festa. Quem conhece as duas águas pode trazê-lo — o senhor conhece, não conhece?",[
     {label:"“Trago de volta, Dona Alzira.”",onDone:fim,lines:[
-      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-07-eco.mp3",text:"Então ouça: cante sobre a água e escute o eco. Prata responde diferente de pedra.",dur:5.2},
+      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-07-eco.mp3",text:"Então ouça: cante sobre a água e escute o eco. Prata responde diferente de pedra.",dur:7.8},
       {who:"Narração",text:"O medalhão da família dorme no fundo do rio, perto do trapiche. Só quem conhece as duas águas pode trazê-lo de volta.",dur:8.8,audio:"ato1-05-medalhao-no-fundo.mp3"}]},
     {label:"“Por que eu, e não um pescador?”",onDone:fim,lines:[
-      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-08-rede.mp3",text:"Porque rede arrasta e machuca. O senhor pode ir até lá, pegar com cuidado e voltar. É assim que se ajuda este rio.",dur:5.8},
+      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-08-rede.mp3",text:"Porque rede arrasta e machuca. O senhor pode ir até lá, pegar com cuidado e voltar. É assim que se ajuda este rio.",dur:10.1},
       {who:"Narração",text:"O medalhão da família dorme no fundo do rio, perto do trapiche. Só quem conhece as duas águas pode trazê-lo de volta.",dur:8.8,audio:"ato1-05-medalhao-no-fundo.mp3"}]}
   ],"vozes/alzira-06-pedido.mp3","alzira");
 }
 function talkAlziraEntrega(){
-  Narrator.preloadVoices(["alzira-09-entrega.mp3","alzira-10-verso.mp3","alzira-11-escolheu.mp3"]);
+  Narrator.preloadVoices(["alzira-09-entrega.mp3","alzira-10-verso-acapela.mp3","alzira-11-escolheu-acapela.mp3"]);
   var fim=function(){
     story.talkingTo=null;
     story.songFragments=Math.max(story.songFragments,1);
@@ -6459,20 +7665,70 @@ function talkAlziraEntrega(){
     burstHearts(STORY_POS.alzira.x,groundHeight(STORY_POS.alzira.x,STORY_POS.alzira.z)+1.9,STORY_POS.alzira.z,16);
     successMelody();
     toast("✦ Fragmento 1 da cantiga recuperado · +2 confiança",3800);
-    completeObjective();
+    story.flags.m03Comecou=true;
+    Narrator.preloadNarration(["m03-01-joana-espera.mp3","m03-02-colar-correnteza.mp3",
+      "m03-03-eco-das-contas.mp3"]);
+    completeObjective(); /* encadeia direto para a M03 */
     DialogueManager.say([
-      {who:"Narração",text:"Uma voz de seis. Na próxima noite de festa, Joana vai precisar de ajuda — e o rio já está chamando de novo.",dur:8.4,audio:"ato1-08-uma-voz-de-seis.mp3"}
+      {who:"Narração",text:"Uma voz de seis. Na próxima noite de festa, Joana vai precisar de ajuda — e o rio já está chamando de novo.",dur:8.4,audio:"ato1-08-uma-voz-de-seis.mp3"},
+      {who:"Narração",text:"Na noite seguinte, a festa acendeu de novo. Perto do trapiche, Joana olhava para a água como quem espera uma resposta — e o rio, outra vez, chamava pelo homem de branco.",dur:13.4,audio:"m03-01-joana-espera.mp3"}
     ]);
   };
   DialogueManager.choice("Dona Alzira",
     "O medalhão… Ainda brilha. Meu pai dizia que a vitória-régia só abre para quem o rio reconhece.",[
     {label:"“Ele respondeu ao meu canto.”",onDone:fim,lines:[
-      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-10-verso.mp3",text:"Então escute o primeiro verso, e guarde bem: ♪ Dorme, rio, dorme manso, guarda o nome de quem volta… ♪",dur:6.4},
+      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-10-verso-acapela.mp3",text:"Então escute o primeiro verso, e guarde bem: ♪ Dorme, rio, dorme manso, guarda o nome de quem volta… ♪",dur:9.4},
       {who:"Narração",text:"O primeiro fragmento volta para a vila nas mãos de Dona Alzira. E a cantiga, baixinho, começa a lembrar de si mesma.",dur:8.8,audio:"ato1-07-primeiro-fragmento.mp3"}]},
     {label:"“A senhora sabia que eu conseguiria.”",onDone:fim,lines:[
-      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-11-escolheu.mp3",text:"Sabia que o rio tinha escolhido. Faltava o senhor escolher ajudar — e escolheu. ♪ Dorme, rio, dorme manso, guarda o nome de quem volta… ♪",dur:7.0},
+      {who:"Dona Alzira",voice:"alzira",audio:"vozes/alzira-11-escolheu-acapela.mp3",text:"Sabia que o rio tinha escolhido. Faltava o senhor escolher ajudar — e escolheu. ♪ Dorme, rio, dorme manso, guarda o nome de quem volta… ♪",dur:11.8},
       {who:"Narração",text:"O primeiro fragmento volta para a vila nas mãos de Dona Alzira. E a cantiga, baixinho, começa a lembrar de si mesma.",dur:8.8,audio:"ato1-07-primeiro-fragmento.mp3"}]}
   ],"vozes/alzira-09-entrega.mp3","alzira");
+}
+function talkJoanaPedido(){
+  Narrator.preloadVoices(["joana-01-pedido.mp3","joana-02-correnteza.mp3","joana-03-mae.mp3"]);
+  Narrator.preloadNarration(["m03-02-colar-correnteza.mp3","m03-03-eco-das-contas.mp3"]);
+  var fim=function(){
+    story.talkingTo=null;
+    story.flags.conheceuJoana=true;
+    diaryUnlock("joana");
+    completeObjective();
+  };
+  DialogueManager.choice("Joana",
+    "O senhor é o desconhecido da cartola? Dona Alzira disse que eu podia confiar. Meu colar caiu do trapiche e a correnteza levou. Era da minha mãe — eu não vou deixar o rio ficar com ele.",[
+    {label:"“A gente traz de volta, Joana.”",onDone:fim,lines:[
+      {who:"Joana",voice:"joana",audio:"vozes/joana-02-correnteza.mp3",text:"Então escute bem: ele prendeu em algum galho rio abaixo, onde a água faz curva. Cante sobre o rio e ouça a resposta — conta de vidro tinindo é diferente de pedra.",dur:13.4},
+      {who:"Narração",text:"O colar de Joana desceu com a correnteza e ficou preso rio abaixo, onde a água escurece. Só quem conhece as duas águas pode trazê-lo de volta.",dur:11.7,audio:"m03-02-colar-correnteza.mp3"}]},
+    {label:"“Por que ele é tão importante?”",onDone:fim,lines:[
+      {who:"Joana",voice:"joana",audio:"vozes/joana-03-mae.mp3",text:"Porque minha mãe cantava com ele no pescoço, e me ensinou o segundo verso da cantiga segurando esse colar. Sem ele, parece que a voz dela fica longe.",dur:12.7},
+      {who:"Narração",text:"O colar de Joana desceu com a correnteza e ficou preso rio abaixo, onde a água escurece. Só quem conhece as duas águas pode trazê-lo de volta.",dur:11.7,audio:"m03-02-colar-correnteza.mp3"}]}
+  ],"vozes/joana-01-pedido.mp3","joana");
+}
+function talkJoanaEntrega(){
+  Narrator.preloadVoices(["joana-04-entrega.mp3","joana-05-verso-acapela.mp3","joana-06-obrigada-acapela.mp3"]);
+  Narrator.preloadNarration(["m03-05-segundo-fragmento.mp3","m03-06-duas-vozes.mp3"]);
+  var fim=function(){
+    story.talkingTo=null;
+    story.songFragments=Math.max(story.songFragments,2);
+    story.communityTrust+=1;
+    diaryUnlock("joana",true);diaryUnlock("fragmento2",true);
+    burstNotes(STORY_POS.joana.x,groundHeight(STORY_POS.joana.x,STORY_POS.joana.z)+2.2,STORY_POS.joana.z,18);
+    burstHearts(STORY_POS.joana.x,groundHeight(STORY_POS.joana.x,STORY_POS.joana.z)+1.9,STORY_POS.joana.z,16);
+    successMelody();
+    toast("✦ Fragmento 2 da cantiga recuperado · +1 confiança",3800);
+    completeObjective();
+    DialogueManager.say([
+      {who:"Narração",text:"Duas vozes de seis. Na próxima noite, Rosa vai chamar para a dança — e o rio já está marcando o compasso.",dur:9.5,audio:"m03-06-duas-vozes.mp3"}
+    ]);
+  };
+  DialogueManager.choice("Joana",
+    "É ele! As contas azuis, o pingente… O senhor ouviu o rio até achar, não foi?",[
+    {label:"“Ele respondeu ao meu canto.”",onDone:fim,lines:[
+      {who:"Joana",voice:"joana",audio:"vozes/joana-05-verso-acapela.mp3",text:"Então guarda o segundo verso, do jeito que minha mãe cantava: ♪ Corre, rio, corre claro, leva a mágoa e traz o nome… ♪",dur:10.7},
+      {who:"Narração",text:"O segundo fragmento volta para a vila nas mãos de Joana. E a cantiga, verso a verso, começa a lembrar do caminho.",dur:9.9,audio:"m03-05-segundo-fragmento.mp3"}]},
+    {label:"“A correnteza guardou, não levou.”",onDone:fim,lines:[
+      {who:"Joana",voice:"joana",audio:"vozes/joana-06-obrigada-acapela.mp3",text:"Guardou para quem soubesse procurar sem arrastar rede. Obrigada. ♪ Corre, rio, corre claro, leva a mágoa e traz o nome… ♪",dur:11.0},
+      {who:"Narração",text:"O segundo fragmento volta para a vila nas mãos de Joana. E a cantiga, verso a verso, começa a lembrar do caminho.",dur:9.9,audio:"m03-05-segundo-fragmento.mp3"}]}
+  ],"vozes/joana-04-entrega.mp3","joana");
 }
 function finishFreeing(){
   youngState.freed=true;
@@ -6491,6 +7747,20 @@ function finishFreeing(){
   completeObjective();
 }
 function finishRecovering(){
+  if(story.questId==="M03"){
+    story.flags.colarRecuperado=true;
+    colar.visible=false;
+    burstSplash(STORY_POS.colar.x,STORY_POS.colar.z,1.0,36);
+    burstNotes(player.x,1.4,player.z,16);
+    sonarRing(player.x,player.z,0xffd166);
+    tone(880,1320,0.6,"sine",0.2);tone(1320,1760,0.7,"sine",0.16,0.3);
+    Narrator.preloadNarration(["m03-05-segundo-fragmento.mp3","m03-06-duas-vozes.mp3"]);
+    DialogueManager.say([
+      {who:"O rio",text:"O colar sobe com você, pingando luz de lua. Na margem, Joana espera — e o segundo verso da cantiga também.",dur:10.6,audio:"m03-04-colar-sobe.mp3"}
+    ]);
+    completeObjective();
+    return;
+  }
   story.flags.medalhaoRecuperado=true;
   medalhao.visible=false;
   burstSplash(STORY_POS.medalhao.x,STORY_POS.medalhao.z,1.0,36);
@@ -6552,20 +7822,20 @@ function showPrologueEnd(alreadyDone){
   el("card").classList.remove("hidden");
   successMelody();
 }
-function showAto1End(alreadyDone){
-  if(story.completedQuests.indexOf("M02")<0)story.completedQuests.push("M02");
+function showM03End(alreadyDone){
+  if(story.completedQuests.indexOf("M03")<0)story.completedQuests.push("M03");
   diarySyncFromProgress();
   storyCheckpoint();
   state="storyEnd";
   story.lock=false;
   document.body.classList.remove("playing");
   el("btnInteract").classList.remove("show");
-  el("cardTitle").textContent="Fim do Ato I — por enquanto";
+  el("cardTitle").textContent="Fragmento 2 recuperado";
   el("cardText").innerHTML=
-    "O desconhecido entrou na festa, ouviu a vila e devolveu o <b>medalhão</b> a Dona Alzira. "+
-    "A cantiga lembrou do primeiro verso: <b>fragmentos "+story.songFragments+"/6</b> · <b>confiança "+story.communityTrust+"</b>. "+
+    "O desconhecido devolveu o <b>medalhão</b> a Dona Alzira e trouxe de volta o <b>colar de Joana</b>, que a correnteza tinha levado. "+
+    "A cantiga lembrou de dois versos: <b>fragmentos "+story.songFragments+"/6</b> · <b>confiança "+story.communityTrust+"</b>. "+
     "Os registros ficaram no <b>📖 Diário das Lendas</b>.<br><br>"+
-    "<b>Continua no próximo capítulo</b> (M03 — o colar perdido de Joana), que ainda será desenvolvido e testado com você, etapa por etapa. "+
+    "<b>Continua na próxima etapa</b> (M04 — a dança de São João, com Rosa), que ainda será desenvolvida e testada com você, etapa por etapa. "+
     "Seu progresso ficou salvo neste navegador."+(alreadyDone?"":"<br><br>✓ Checkpoint salvo.");
   el("startBtn").textContent="Continuar no Modo Livre";
   el("cardNextBtn").classList.add("hidden");
@@ -6585,7 +7855,7 @@ function updateStory(dt){
   DialogueManager.update(dt);
   if(story.endPending&&!DialogueManager.busy()){
     story.endPending=false;
-    if(story.endKind==="ato1")showAto1End(false);
+    if(story.endKind==="m03")showM03End(false);
     else showPrologueEnd(false);
     return;
   }
@@ -6684,6 +7954,7 @@ function updateStory(dt){
 
   /* verificações por tipo de objetivo */
   medalhao.visible=story.questId==="M02"&&(obj.id==="localizar-medalhao"||obj.id==="recuperar-medalhao");
+  colar.visible=story.questId==="M03"&&(obj.id==="localizar-colar"||obj.id==="recuperar-colar");
   if(obj.type==="transform"){
     if(player.form===obj.form){storyOnAction("transform");return;}
   }else if(obj.type==="echo"&&t){
@@ -6752,7 +8023,7 @@ function updateStory(dt){
       btn.classList.add("show");
       var gp=document.body.classList.contains("gamepad");
       if(instant){
-        var who=iObj.type==="talk"?"Dona Alzira":(function(){
+        var who=iObj.type==="talk"?(iObj.npc==="joana"?"Joana":"Dona Alzira"):(function(){
           var n=null;["rosa","benedita","firmino"].forEach(function(id){
             var c=festaNPC(id);
             if(c&&iT&&Math.abs(c.x-iT.x)<0.1&&Math.abs(c.z-iT.z)<0.1)n=c;
@@ -6764,7 +8035,8 @@ function updateStory(dt){
         el("interactBar").style.width="0%";
       }else{
         el("interactLabel").textContent=iObj.type==="free"?"🕸 LIBERTAR O BOTO JOVEM"
-          :iObj.type==="recover"?"✦ RECUPERAR O MEDALHÃO":"✦ EXAMINAR A PEDRA";
+          :iObj.type==="recover"?(story.questId==="M03"?"✦ RECUPERAR O COLAR":"✦ RECUPERAR O MEDALHÃO")
+          :"✦ EXAMINAR A PEDRA";
         var deepEnough=iObj.type!=="recover"||player.depthM>=0.5;
         el("interactHint").textContent=iDist>iR
           ?"chegue mais perto — a barra pausa, não zera"
@@ -6775,7 +8047,7 @@ function updateStory(dt){
           if(iObj.type==="free"&&Math.random()<0.35)
             burstSplash(STORY_POS.jovem.x+rr(-1,1),STORY_POS.jovem.z+rr(-1,1),0.6,6);
           if(iObj.type==="recover"&&Math.random()<0.4)
-            burstNotes(STORY_POS.medalhao.x,0.4,STORY_POS.medalhao.z,3);
+            burstNotes(iT.x,0.4,iT.z,3);
           if(story.interactHold>=need){
             clearInteractSources();story.interactHold=0;
             btn.classList.remove("show");
@@ -6896,16 +8168,18 @@ function refreshModePanel(){
     return;
   }
   cont.disabled=false;
-  if(data.completedQuests.indexOf("M02")>=0){
-    cont.textContent="Ver o fim do Ato I";
-    info.textContent="✓ Ato I concluído e salvo — fragmentos "+(data.songFragments||0)+
-      "/6 · confiança "+(data.communityTrust||0)+". Continua no próximo capítulo (M03).";
+  if(data.completedQuests.indexOf("M03")>=0){
+    cont.textContent="Ver o fim da etapa";
+    info.textContent="✓ M03 concluída e salva — fragmentos "+(data.songFragments||0)+
+      "/6 · confiança "+(data.communityTrust||0)+". Continua na próxima etapa (M04, a dança de Rosa).";
     return;
   }
   var qid=QUESTS[data.activeQuest]?data.activeQuest:
     (data.completedQuests.indexOf("M00")>=0?"M01":"M00");
+  /* save antigo com a M02 concluída continua direto na M03 */
+  if(data.completedQuests.indexOf("M02")>=0&&qid!=="M03")qid="M03";
   var q=QUESTS[qid];
-  var oi=clamp(data.objectiveIndex||0,0,q.objectives.length-1);
+  var oi=qid!==data.activeQuest?0:clamp(data.objectiveIndex||0,0,q.objectives.length-1);
   var obj=q.objectives[oi];
   cont.textContent=qid==="M00"?"Continuar o Prólogo":"Continuar o Ato I";
   info.textContent="Progresso salvo: "+q.chapterLabel+" · "+q.title+" — objetivo "+(oi+1)+
@@ -6937,7 +8211,7 @@ el("storyMenuBtn").addEventListener("click",function(){
 function nearShore(){return Math.abs(player.x)>29.5&&player.depthM<0.5&&!player.jumping;}
 function nearWater(){return player.form==="homem"&&Math.abs(player.x)<51;}
 function canTransform(){
-  return state==="playing"&&caughtTimer<=0&&(player.form==="boto"?nearShore():nearWater());
+  return state==="playing"&&caughtTimer<=0&&!deathAnim&&(player.form==="boto"?nearShore():nearWater());
 }
 var transformBtnCache="";
 function refreshTransformBtn(force){
@@ -6975,6 +8249,12 @@ function doTransform(){
     return;
   }
   unlockAudio();
+  /* comando não atravessa a transformação: quem vinha segurando
+     ▲/W nadando não sai andando sozinho em terra (nem o contrário);
+     é preciso apertar de novo já na nova forma. No controle, o
+     analógico precisa voltar ao centro antes de valer de novo */
+  resetInputs();
+  gpNeutralRequired=true;
   var side=player.form==="boto"?(player.x<0?-1:1):player.landSide;
   if(player.form==="boto"){
     player.form="homem";player.landSide=side;
@@ -7012,7 +8292,7 @@ function doTransform(){
   if(gameMode==="historia")storyOnAction("transform");
 }
 function doSing(){
-  if(state!=="playing"||singCd>0)return;
+  if(state!=="playing"||singCd>0||deathAnim)return;
   singCd=1.15;
   duckMusic(1.7);
   whistleSong();
@@ -7034,7 +8314,7 @@ function doSing(){
   }
 }
 function doJump(){
-  if(state!=="playing"||player.jumping||caughtTimer>0)return;
+  if(state!=="playing"||player.jumping||caughtTimer>0||deathAnim)return;
   if(gameMode!=="historia"||player.depthM<=0.45)storyOnAction("jump");
   if(player.form==="homem"){
     player.jumping=true;player.vy=5.6;player.jumpY=Math.max(player.jumpY,0.02);
@@ -7092,7 +8372,23 @@ function nearestTarget(){
 }
 
 /* ---------- input ---------- */
-var pressAt={},heldSources={};
+var pressAt={},heldSources={},holdButtons=[];
+/* solta TODOS os comandos de uma vez (teclas, toques, controle,
+   arrasto e interação). Sem isto, um comando cujo "soltar" se perde
+   — janela sem foco, app em segundo plano, botão que some da tela
+   com o dedo em cima, captura do ponteiro perdida — ficava preso
+   para sempre e o homem andava para a frente sozinho, sem comando.
+   Depois do reset é preciso apertar de novo para andar/nadar. */
+function resetInputs(){
+  keys={};held={};heldSources={};pressAt={};
+  holdButtons.forEach(function(h){h.clear();});
+  if(typeof clearInteractSources==="function")clearInteractSources();
+  dragging=false;dragId=null;
+  if(typeof gpFwd!=="undefined"){
+    gpTurn=0;gpFwd=0;gpBack=0;gpBoost=false;gpLook=false;
+    gpDigital={left:false,right:false,fwd:false,back:false};
+  }
+}
 /* cada fonte (toque, tecla, controle) segura o comando separadamente:
    soltar uma não cancela a outra — multitouch e controle convivem */
 function pressStart(name,src){
@@ -7134,9 +8430,17 @@ function bindHold(id,name,onTap){
       pressEnd(name,"ptr");b.classList.remove("held");
     }
   }
+  holdButtons.push({clear:function(){pointers={};b.classList.remove("held");}});
   b.addEventListener("pointerdown",down);
   b.addEventListener("pointerup",up);
   b.addEventListener("pointercancel",up);
+  /* soltar em qualquer lugar da tela solta o comando, mesmo se a
+     captura do ponteiro falhar ou o botão sumir com o dedo em cima;
+     perder a captura também conta como soltar */
+  b.addEventListener("lostpointercapture",up);
+  window.addEventListener("pointerup",up);
+  window.addEventListener("pointercancel",up);
+  b.addEventListener("contextmenu",function(e){e.preventDefault();});
 }
 bindHold("btnLeft","left");bindHold("btnRight","right");bindHold("btnFwd","fwd");
 bindHold("btnBoost","boost");bindHold("btnDive","dive");bindHold("btnUp","up");
@@ -7168,6 +8472,14 @@ window.addEventListener("keyup",function(e){
   keys[e.code]=false;
   if(e.code==="KeyC")pressEnd("dive");
   if(e.code==="KeyE"){storyInteractUp("key");pressEnd("up");}
+});
+/* perder o foco ou ir para segundo plano pode engolir o keyup/
+   pointerup: solta tudo para nenhum comando ficar preso andando
+   sozinho quando o jogador voltar */
+window.addEventListener("blur",resetInputs);
+window.addEventListener("pagehide",resetInputs);
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)resetInputs();
 });
 /* arrastar (dedo ou mouse) olha ao redor: mexe SÓ a câmera, com limites
    curtos, e a vista volta suave para trás do boto ao soltar. O rumo e a
@@ -7201,6 +8513,8 @@ function startGame(){
 }
 el("startBtn").addEventListener("click",startGame);
 function backToMenu(){
+  clearDeath();
+  resetInputs();
   closeAudioPanel();
   if(typeof Narrator!=="undefined")Narrator.stop();
   if(gameMode==="historia")storyCheckpoint();
@@ -7390,12 +8704,20 @@ function drawMinimap(){
    controle com foco visível. Sem controle, teclado/toque seguem iguais. */
 var gpConnected=false,gpPrev=[],gpTurn=0,gpFwd=0,gpBack=0,gpBoost=false;
 var gpDigital={left:false,right:false,fwd:false,back:false};
+/* depois de transformar/entrar no jogo, o analógico só volta a
+   andar quando passar pelo centro: segurar o stick através da
+   transformação (ou stick com deriva) não vira andar sozinho */
+var gpNeutralRequired=false;
 var gpNavCd=0,gpLastMenuBtn="menuPlay",gpHintsCache="";
-function gpDead(v){var d=0.18;if(Math.abs(v)<d)return 0;
+function gpDead(v){var d=0.20;if(Math.abs(v)<d)return 0;
   return (v-(v>0?d:-d))/(1-d);}
 function gpSetConnected(on){
   if(gpConnected===on)return;
   gpConnected=on;
+  /* conectar esconde os botões de toque e desconectar os traz de
+     volta: solta qualquer comando preso e exige stick no centro */
+  resetInputs();
+  gpNeutralRequired=true;
   document.body.classList.toggle("gamepad",on);
   el("menuHint").textContent=on?"🎮 Aperte A para ouvir a introdução"
                                :"♪ Toque para ouvir a introdução";
@@ -7508,6 +8830,13 @@ function pollGamepad(dt){
     left:playing&&down(14),right:playing&&down(15),
     fwd:playing&&down(12),back:playing&&down(13)};
   gpBoost=playing&&down(7);
+  if(gpNeutralRequired){
+    if(gpFwd<0.08&&gpBack<0.08&&!gpDigital.fwd&&!gpDigital.back)
+      gpNeutralRequired=false;
+    else{
+      gpFwd=0;gpBack=0;gpDigital.fwd=false;gpDigital.back=false;
+    }
+  }
   /* navegação de menu/painéis/cartão pelo D-pad e analógico */
   gpNavCd-=dt;
   if(menuOpen||cardOpen){
@@ -7690,7 +9019,8 @@ function animate(){
     if((shadowTick++&1)===0)renderer.shadowMap.needsUpdate=true;
     pollGamepad(dt);
     var playing=state==="playing";
-    if(playing){elapsed+=dt;if(gameMode!=="historia"){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;endGame(false);}}}
+    if(playing){elapsed+=dt;if(gameMode!=="historia"&&!deathAnim){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;endGame(false);}}}
+    updateDeath(dt);
     singCd=Math.max(0,singCd-dt);
     invuln=Math.max(0,invuln-dt);
     dangerCd=Math.max(0,dangerCd-dt);
@@ -7702,33 +9032,38 @@ function animate(){
     if(keys.KeyA||keys.ArrowLeft||held.left||gpDigital.left)turn+=1;
     if(keys.KeyD||keys.ArrowRight||held.right||gpDigital.right)turn-=1;
     turn=clamp(turn+gpTurn,-1.3,1.3);
-    if(playing&&!storyLock())player.yaw+=turn*dt*(isMan?2.0:1.55);
+    if(deathAnim)turn=0; /* controles travados durante a cena da derrota */
+    if(playing&&!storyLock()&&!deathAnim)player.yaw+=turn*dt*(isMan?2.0:1.55);
     var fwdInput=(keys.KeyW||keys.ArrowUp||held.fwd||gpDigital.fwd)?1:gpFwd;
     var backInput=(keys.KeyS||keys.ArrowDown||gpDigital.back)?1:gpBack;
+    /* inclinação mínima/deriva do analógico não é comando de andar */
+    if(fwdInput<0.08)fwdInput=0;
+    if(backInput<0.08)backInput=0;
     var wantBoost=(keys.ShiftLeft||keys.ShiftRight||held.boost||gpBoost)&&energy>1&&caughtTimer<=0
-      &&(!isMan||fwdInput>0);
+      &&!deathAnim&&(!isMan||fwdInput>0);
     var targetSpeed=0;
-    if(storyLock())targetSpeed=0;
+    if(storyLock()||deathAnim)targetSpeed=0;
     else if(playing){
       if(isMan){
-        /* on foot: stand, walk, or run (CORRER/Shift) along the banks */
-        if(fwdInput)targetSpeed=wantBoost?9.4:4.7*Math.max(0.4,fwdInput);
-        else if(backInput)targetSpeed=-2.7*Math.max(0.4,backInput);
+        /* em terra: parado sem comando, anda com ▲/W (analógico
+           proporcional à inclinação) e corre com CORRER/Shift */
+        if(fwdInput)targetSpeed=wantBoost?9.4:4.7*fwdInput;
+        else if(backInput)targetSpeed=-2.7*backInput;
         if(wantBoost&&fwdInput)energy=Math.max(0,energy-dt*11);
         else energy=clamp(energy+dt*(fwdInput?2.2:4.5),0,100);
         if(caughtTimer>0)targetSpeed*=0.35;
       }else{
-        /* boto só nada com comando: sem ▲/W, turbo ou ré, ele fica
+        /* boto só nada com comando: sem ▲/W ou turbo, ele fica
            parado no lugar, mexendo as nadadeiras, aguardando virar,
            avançar, mergulhar etc. Com comando responde como sempre
-           (▲ cheio = 8,8; turbo = 15,5); ▼/S freia e dá ré devagar;
-           ▲+▼ juntos param. Ao soltar, desacelera até parar. */
+           (▲ cheio = 8,8; turbo = 15,5). Boto não dá ré: ▼/S (ou o
+           analógico para trás) só freia até parar, nunca move para
+           trás — recuar é só do homem de branco em terra. ▲+▼
+           juntos também param. Ao soltar, desacelera até parar. */
         if(wantBoost&&!backInput){targetSpeed=15.5;energy=Math.max(0,energy-dt*17);}
         else if(fwdInput>0&&!backInput)
-          targetSpeed=8.8*(0.35+0.65*Math.min(1,fwdInput));
-        else if(backInput>0&&!fwdInput)
-          targetSpeed=-1.8*Math.max(0.45,Math.min(1,backInput));
-        else targetSpeed=0;
+          targetSpeed=8.8*Math.min(1,fwdInput);
+        else targetSpeed=0; /* sem comando ou freando com ▼/S */
         if(!wantBoost)energy=clamp(energy+dt*3.2,0,100);
         targetSpeed*=1-player.depth*0.22;
         if(caughtTimer>0)targetSpeed=1.1;
@@ -7739,12 +9074,16 @@ function animate(){
       if(player.z<60)player.yaw+=dt*0.25;
       if(player.z>190)player.yaw-=dt*0.25;
     }
-    /* sem comando o boto freia um pouco mais firme e para de vez,
-       sem ficar deslizando devagarinho para sempre */
-    var semComando=playing&&!isMan&&targetSpeed===0&&caughtTimer<=0;
+    /* sem comando, boto e homem freiam e param de vez (velocidade
+       residual zera), sem deslizar devagarinho para sempre */
+    var semComando=playing&&targetSpeed===0&&caughtTimer<=0;
     player.speed=lerp(player.speed,targetSpeed,
       1-Math.pow(isMan?0.0005:(semComando?0.02:0.12),dt));
     if(semComando&&Math.abs(player.speed)<0.05)player.speed=0;
+    /* garantia final: como boto a velocidade nunca fica negativa
+       (sem ré em nenhuma entrada nem resíduo de outra forma/modo);
+       como homem, recuar continua valendo */
+    if(!isMan&&player.speed<0)player.speed=0;
     var fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);
     player.x+=fx*player.speed*dt;
     player.z+=fz*player.speed*dt;
@@ -7754,6 +9093,7 @@ function animate(){
       if(player.landSide>0)player.x=clamp(player.x,42.8,94);
       else player.x=clamp(player.x,-94,-42.8);
       player.groundY=groundHeight(player.x,player.z)+0.10;
+      if(deathAnim){player.jumping=false;player.jumpY=lerp(player.jumpY,0,1-Math.exp(-8*dt));}
       if(player.jumping){
         player.vy-=17.5*dt;
         player.jumpY+=player.vy*dt;
@@ -7776,7 +9116,12 @@ function animate(){
          nadando na superfície encosta e desliza/encalha sem entrar */
       /* depth: hold to swim down/up, tap to glide to a held depth,
          otherwise gentle buoyancy brings the boto back to breathe */
-      if(playing&&!player.jumping){
+      if(deathAnim){
+        /* volta à superfície para virar de peito para cima; o afundar
+           é da pose (deathPoseBoto), com a câmera acima da água */
+        player.depthM=lerp(player.depthM,0,1-Math.exp(-2.2*dt));
+        player.depthVel=0;player.stayDepth=null;
+      }else if(playing&&!player.jumping){
         var wantVel;
         if(held.dive)wantVel=1.65;
         else if(held.up)wantVel=-1.85;
@@ -7849,15 +9194,17 @@ function animate(){
       /* câmera um pouco mais perto e baixa que a do procedural antigo:
          o modelo do Blender tem 2,18 com a cartola e merece aparecer
          inteiro, sem sobrar céu demais sobre a cabeça */
-      var camDist=5.7;
+      var dCamM=deathAnim&&deathAnim.form==="homem"?deathAnim.camP:0;
+      var camDist=5.7+dCamM*1.0; /* afasta um pouco, com respeito */
       var camH=clamp(2.95-(player.pitch+camLookPitch)*2.2,2.0,4.9);
+      camH=lerp(camH,2.30,dCamM);
       var rightX=Math.cos(player.yaw),rightZ=-Math.sin(player.yaw);
       camTarget.set(player.x-fx*camDist+rightX*1.55+shake,
         player.groundY+camH+player.jumpY*0.55,
         player.z-fz*camDist+rightZ*1.55);
       if(sideBlend>0){
         camTarget.x=lerp(camTarget.x,player.x-sideRightX*6.9+shake,sideBlend);
-        camTarget.y=lerp(camTarget.y,player.groundY+2.45+player.jumpY*0.4,sideBlend);
+        camTarget.y=lerp(camTarget.y,player.groundY+lerp(2.45,2.05,dCamM)+player.jumpY*0.4,sideBlend);
         camTarget.z=lerp(camTarget.z,player.z-sideRightZ*6.9,sideBlend);
       }
       var camGround=groundHeight(camTarget.x,camTarget.z)+1.2;
@@ -7870,6 +9217,10 @@ function animate(){
         camTarget.y=lerp(camTarget.y,player.y+0.85,sideBlend);
         camTarget.z=lerp(camTarget.z,player.z-sideRightZ*sideDist,sideBlend);
       }
+      /* derrota do boto: câmera sobe acima da água e olha para baixo,
+         vendo a barriga para cima afundar até sumir */
+      if(deathAnim&&deathAnim.form==="boto")
+        camTarget.y+=lerp(0.85,0.35,sideBlend)*deathAnim.camP;
       camera.position.lerp(camTarget,1-Math.exp(-22*dt));
     }
     var jumpPitch=!isMan&&player.jumping?clamp(player.vy*0.045,-0.42,0.42):0;
@@ -7888,7 +9239,10 @@ function animate(){
       +sideBlend*(-Math.PI/2-sideDelta);
     var normalPitch=isMan?(-0.30+player.pitch*0.55+camLookPitch*0.8)
       :player.pitch+camLookPitch+jumpPitch+swimPitch+(reduced?0:Math.sin(perf*2.1+0.6)*0.016);
-    camera.rotation.x=lerp(normalPitch,isMan?-0.18:-0.16,sideBlend);
+    var dCam=deathAnim?deathAnim.camP:0;
+    if(deathAnim)normalPitch=lerp(normalPitch,isMan?-0.44:-0.40,dCam);
+    camera.rotation.x=lerp(normalPitch,
+      isMan?lerp(-0.18,-0.32,dCam):lerp(-0.16,-0.34,dCam),sideBlend);
     camera.rotation.z=(isMan?player.roll*0.4:player.roll)*(1-sideBlend);
     var baseFov=camera.aspect<1?84:72;
     camera.fov=lerp(camera.fov,wantBoost&&playing?baseFov+(isMan?5:8):baseFov,1-Math.pow(0.01,dt));
@@ -7901,6 +9255,7 @@ function animate(){
     homem.visible=isMan;
     if(isMan){
       animarHomem(dt);
+      if(deathAnim&&deathAnim.form==="homem")deathPoseHomem(dt);
       waterUni.botoPos.value.set(player.x,-99,player.z);
     }else{
       /* vistaAtual guarda a câmera normal (Perto/Atrás); a lateral entra
@@ -7925,6 +9280,7 @@ function animate(){
       boto.rotation.y=lerp(vistaAtual.ry,Math.PI/2+sideDelta,sideBlend)
         +curvaVisual*0.13*(1-sideBlend);
       boto.rotation.z=(player.roll*1.55+(reduced?0:Math.sin(perf*1.7)*0.02))*(1-sideBlend);
+      if(deathAnim&&deathAnim.form==="boto")deathPoseBoto();
       camera.updateMatrixWorld();boto.getWorldPosition(waterUni.botoPos.value);
       animarBoto(dt,turn,wantBoost&&playing,
         playing&&(backInput>0||(targetSpeed===0&&player.speed>1.5)),playing);
@@ -7932,12 +9288,14 @@ function animate(){
     blob.position.set(player.x,isMan?player.groundY+0.06:0.10,player.z);
     blob.rotation.z=player.yaw;
     if(isMan){
-      blob.scale.set(0.62,0.62,1);
+      var fallB=deathAnim&&deathAnim.form==="homem"?deathAnim.fallP:0;
+      blob.scale.set(lerp(0.62,0.72,fallB),lerp(0.62,1.85,fallB),1);
       blob.material.opacity=0.30;
     }else{
       var blobScale=player.jumping?clamp(1.6-player.y*0.14,0.7,1.6):1;
       blob.scale.set(0.75*blobScale,1.9*blobScale,1);
-      blob.material.opacity=player.depth>0.4?0.08:0.20;
+      blob.material.opacity=(player.depth>0.4?0.08:0.20)*
+        (deathAnim&&deathAnim.form==="boto"?1-deathAnim.sinkP:1);
     }
 
     /* underwater ambience, blending gradually with depth; the dark-water
@@ -8102,7 +9460,7 @@ function animate(){
 
     /* objective arrow + prompt */
     var near=nearestTarget();
-    if(gameMode==="historia"){
+    if(gameMode==="historia"||deathAnim){
       el("prompt").style.opacity=0;
     }else if(near&&playing){
       el("dist").textContent=Math.round(near.dist)+" m";
@@ -8134,7 +9492,7 @@ function animate(){
       var desiredSpeed=0,desiredHeading=f.heading;
       var velX=null,velZ=null;
       f.aiming=false;
-      if(playing&&gameMode!=="historia"&&isMan&&distP<80&&caughtTimer<=0){
+      if(playing&&gameMode!=="historia"&&isMan&&distP<80&&caughtTimer<=0&&!deathAnim){
         /* em terra: canoa, pescador e rifle sempre de frente para o jogador.
            A canoa se reposiciona navegando de ré ou de lado, sem virar as
            costas — assim ele nunca atira de lado. */
@@ -8149,7 +9507,7 @@ function animate(){
           if(sd>4){velX=sx/sd*3.4;velZ=sz/sd*3.4;}
           else{velX=-dz/distP*0.8;velZ=dx/distP*0.8;}
         }
-      }else if(playing&&gameMode!=="historia"&&!isMan&&distP<58&&caughtTimer<=0){
+      }else if(playing&&gameMode!=="historia"&&!isMan&&distP<58&&caughtTimer<=0&&!deathAnim){
         f.state="chase";anyDanger=distP<42;
         desiredHeading=Math.atan2(-dx,-dz);
         desiredSpeed=distP>11?8.6:3.2;
@@ -8165,8 +9523,27 @@ function animate(){
         f.state="patrol";
         var px=f.homeX+Math.sin(perf*0.11+f.phase)*13;
         var pz=f.homeZ+Math.sin(perf*0.07+f.phase*2)*46;
+        if(terrainHeightAt(px,pz)>-1.0)px*=0.4; /* patrulha fora do banco */
         desiredHeading=Math.atan2(-(px-f.x),-(pz-f.z));
         desiredSpeed=Math.hypot(px-f.x,pz-f.z)>4?3.4:0.6;
+      }
+      /* desvio de cenário e das outras canoas: a velocidade desejada
+         ganha o empurrão do faunaAvoid (ilha, banco, trapiche, tronco)
+         e a separação dos colegas antes de virar rumo da canoa */
+      var dvx=velX!=null?velX:-Math.sin(desiredHeading)*desiredSpeed;
+      var dvz=velZ!=null?velZ:-Math.cos(desiredHeading)*desiredSpeed;
+      var cav=faunaAvoid(f.x,f.z,dvx,dvz,
+        {radius:3.4,look:10,strength:5.2,depth:0.85});
+      dvx+=cav.x;dvz+=cav.z;
+      fishermen.forEach(function(o){
+        if(o===f)return;
+        var ox=f.x-o.x,oz=f.z-o.z,od=Math.hypot(ox,oz);
+        if(od>0.01&&od<13){dvx+=ox/od*(13-od)*0.55;dvz+=oz/od*(13-od)*0.55;}
+      });
+      if(velX!=null){velX=dvx;velZ=dvz;}
+      else if(Math.hypot(dvx,dvz)>0.05){
+        desiredHeading=Math.atan2(-dvx,-dvz);
+        desiredSpeed=Math.min(Math.hypot(dvx,dvz),9.2);
       }
       var dh=desiredHeading-f.heading;
       while(dh>Math.PI)dh-=Math.PI*2;
@@ -8184,6 +9561,40 @@ function animate(){
         f.z+=-Math.cos(f.heading)*f.speed*dt;
       }
       f.x=clamp(f.x,-33,33);f.z=clamp(f.z,-430,430);
+      /* resolução dura: nunca dentro de ilha/banco nem de trapiche,
+         e nunca colada em outra canoa */
+      var fh=terrainHeightAt(f.x,f.z);
+      if(fh>-0.80){
+        var fe=0.9;
+        var fgx=(terrainHeightAt(f.x+fe,f.z)-terrainHeightAt(f.x-fe,f.z))/(2*fe);
+        var fgz=(terrainHeightAt(f.x,f.z+fe)-terrainHeightAt(f.x,f.z-fe))/(2*fe);
+        var fg=Math.hypot(fgx,fgz);
+        if(fg>0.03){f.x-=fgx/fg*2.2*dt*3;f.z-=fgz/fg*2.2*dt*3;}
+        else f.x+=(f.x>0?-1:1)*2.2*dt*3;
+      }
+      getWaterColliders().forEach(function(c){
+        var cdx=f.x-c.x,cdz=f.z-c.z;
+        var reach=(c.r!=null?c.r:Math.max(c.hw,c.hd))+3.4;
+        if(cdx>reach||cdx<-reach||cdz>reach||cdz<-reach)return;
+        var qx2,qz2;
+        if(c.r!=null){qx2=c.x;qz2=c.z;}
+        else{
+          var cosB=Math.cos(c.ang),sinB=Math.sin(c.ang);
+          var lx2=cdx*cosB-cdz*sinB,lz2=cdx*sinB+cdz*cosB;
+          var clx2=clamp(lx2,-c.hw,c.hw),clz2=clamp(lz2,-c.hd,c.hd);
+          qx2=c.x+clx2*cosB+clz2*sinB;qz2=c.z-clx2*sinB+clz2*cosB;
+        }
+        var odx=f.x-qx2,odz=f.z-qz2,od2=Math.hypot(odx,odz);
+        var minD2=(c.r!=null?c.r:0)+3.1;
+        if(od2>0.01&&od2<minD2){f.x=qx2+odx/od2*minD2;f.z=qz2+odz/od2*minD2;}
+      });
+      fishermen.forEach(function(o){
+        if(o===f)return;
+        var sx2=f.x-o.x,sz2=f.z-o.z,sd2=Math.hypot(sx2,sz2);
+        if(sd2>0.01&&sd2<7.6){
+          f.x+=sx2/sd2*(7.6-sd2)*0.5;f.z+=sz2/sd2*(7.6-sd2)*0.5;
+        }
+      });
       f.boat.position.set(f.x,0.32+Math.sin(perf*1.8+f.phase)*0.09,f.z);
       f.boat.rotation.y=f.heading+Math.PI/2;
       f.boat.rotation.z=Math.sin(perf*1.8+f.phase)*0.045;
@@ -8217,7 +9628,7 @@ function animate(){
           else f.shootCd=0.12;
         }
       }
-      if(playing&&gameMode!=="historia"&&!isMan&&distP<6.5&&invuln<=0&&caughtTimer<=0&&player.depth<0.5){
+      if(playing&&gameMode!=="historia"&&!isMan&&distP<6.5&&invuln<=0&&caughtTimer<=0&&!deathAnim&&player.depth<0.5){
         caughtByNet("O pescador te alcançou!");
       }
     });
@@ -8232,7 +9643,7 @@ function animate(){
         burstSplash(n.tx,n.tz,1.2,30);
         splashSound(0.7);
         var dHit=Math.hypot(player.x-n.tx,player.z-n.tz);
-        if(playing&&!isMan&&dHit<5.2&&invuln<=0&&player.depth<0.45&&!player.jumping){
+        if(playing&&!isMan&&dHit<5.2&&invuln<=0&&!deathAnim&&player.depth<0.45&&!player.jumping){
           caughtByNet("A rede te pegou!");
         }else if(playing&&!isMan&&dHit<9){
           score+=40;updateHUD();
@@ -8254,7 +9665,7 @@ function animate(){
       bl.life-=dt;bl.vy-=2.2*dt;
       bl.m.position.x+=bl.vx*dt;bl.m.position.y+=bl.vy*dt;bl.m.position.z+=bl.vz*dt;
       var bp=bl.m.position;
-      var hitMan=playing&&isMan&&invuln<=0&&caughtTimer<=0&&
+      var hitMan=playing&&isMan&&invuln<=0&&caughtTimer<=0&&!deathAnim&&
         Math.hypot(bp.x-player.x,bp.y-(player.y+1.05),bp.z-player.z)<0.92;
       var hitGround=bp.y<Math.max(0.05,groundHeight(bp.x,bp.z)+0.05);
       if(hitMan){
@@ -8278,7 +9689,7 @@ function animate(){
       if(f.taken){
         f.respawn-=dt;
         if(f.respawn<=0){f.taken=false;f.g.visible=true;
-          f.homeX=rr(-24,24);f.homeZ=clamp(player.z+rr(-160,160),-400,400);}
+          respawnCollectible(f);}
         return;
       }
       f.angle+=f.angSpeed*dt;
@@ -8319,69 +9730,9 @@ function animate(){
         updateHUD();
       }
     });
-    /* birds + underwater life */
-    birds.forEach(function(b){
-      b.g.visible=dayT<0.82;
-      b.g.position.x+=b.dir*b.speed*dt;
-      b.g.position.y+=Math.sin(perf*1.4+b.phase)*dt*1.4;
-      b.g.rotation.y=b.dir>0?Math.PI/2:-Math.PI/2;
-      var flap=Math.sin(perf*7+b.phase)*0.65;
-      b.pl.rotation.z=flap;b.pr.rotation.z=-flap;
-      if(b.g.position.x>340)b.g.position.x=-340;
-      if(b.g.position.x<-340)b.g.position.x=340;
-    });
-    uwFish.forEach(function(u){
-      u.z+=u.dir*u.speed*dt;
-      if(u.z>440)u.z=-440;
-      if(u.z<-440)u.z=440;
-      var ux=clamp(u.baseX+u.offX+Math.sin(perf*0.35+u.phase)*1.2,-32,32);
-      u.g.position.set(ux,u.y+Math.sin(perf*0.9+u.phase)*0.18,u.z);
-      u.g.rotation.y=(u.dir>0?-Math.PI/2:Math.PI/2)+Math.sin(perf*0.6+u.phase)*0.12;
-      u.g.rotation.z=Math.sin(perf*1.3+u.phase)*0.07;
-      animateFish(u.g,perf*(4.5+u.speed)+u.phase,0.95);
-      u.g.visible=Math.abs(u.z-player.z)<210;
-    });
-    /* saltadores de ambiente: arco orientado, splash nas duas pontas */
-    leapFish.forEach(function(L){
-      if(L.mode==="swim"){
-        L.t-=dt;
-        L.x+=Math.cos(L.yaw)*2.2*dt;L.z+=-Math.sin(L.yaw)*2.2*dt;
-        if(L.x>30||L.x<-30)L.yaw=Math.PI-L.yaw;
-        L.x=clamp(L.x,-30,30);L.z=clamp(L.z,-430,430);
-        L.g.position.set(L.x,-0.42+Math.sin(perf*2+L.phase)*0.06,L.z);
-        L.g.rotation.y=L.yaw;L.g.rotation.z=0;
-        animateFish(L.g,perf*6+L.phase,0.9);
-        if(L.t<=0){
-          if(Math.abs(L.z-player.z)>220){L.z=clamp(player.z+rr(-170,170),-420,420);L.x=rr(-26,26);}
-          var dist=rr(5,8.5);
-          L.fromX=L.x;L.fromZ=L.z;
-          L.toX=clamp(L.x+Math.cos(L.yaw)*dist,-30,30);
-          L.toZ=clamp(L.z-Math.sin(L.yaw)*dist,-430,430);
-          L.dur=rr(0.85,1.1);L.h=rr(1.0,1.55);L.t=0;L.mode="leap";
-          if(Math.hypot(L.x-player.x,L.z-player.z)<90)burstSplash(L.x,L.z,0.55,14);
-        }
-      }else{
-        L.t+=dt/L.dur;
-        var u2=Math.min(1,L.t);
-        L.x=lerp(L.fromX,L.toX,u2);L.z=lerp(L.fromZ,L.toZ,u2);
-        var ly=-0.15+Math.sin(u2*Math.PI)*L.h;
-        var run=Math.hypot(L.toX-L.fromX,L.toZ-L.fromZ)||1;
-        L.g.position.set(L.x,ly,L.z);
-        L.g.rotation.y=L.yaw;
-        L.g.rotation.z=Math.atan2(Math.cos(u2*Math.PI)*Math.PI*L.h,run);
-        animateFish(L.g,perf*10+L.phase,1.2);
-        if(L.t>=1){
-          L.mode="swim";L.t=rr(2.5,6.5);
-          L.yaw+=rr(-0.9,0.9);
-          if(Math.hypot(L.x-player.x,L.z-player.z)<90)burstSplash(L.x,L.z,0.6,16);
-        }
-      }
-      L.g.visible=Math.abs(L.z-player.z)<230;
-    });
-    turtle.position.z+=Math.sin(perf*0.05)*dt*1.1;
-    turtle.position.x=-20+Math.sin(perf*0.11)*9;
-    turtle.rotation.y=Math.cos(perf*0.11)*0.9+Math.PI/2;
-    turtle.position.y=-1.5+Math.sin(perf*0.7)*0.25;
+    /* fauna viva: tartarugas, cardumes, saltadores e aves com
+       direção, desvio de cenário e comportamento próprios */
+    updateFauna(dt);
 
     /* rings */
     for(var ri=rings.length-1;ri>=0;ri--){
@@ -8413,25 +9764,31 @@ function animate(){
   }
 }
 function hitByBullet(){
-  if(gameMode==="historia")return;
+  if(gameMode==="historia"||deathAnim)return;
   lives--;caughtTimer=1.6;invuln=4;energy=clamp(energy-25,5,100);
   bulletHitSound();
   burstHearts(player.x,player.y+1.5,player.z,8);
   el("vignette").style.boxShadow="inset 0 0 140px rgba(200,0,35,.85)";
   setTimeout(function(){el("vignette").style.boxShadow="inset 0 0 120px rgba(180,0,30,0)";},900);
   updateHUD();
-  if(lives<=0){toast("O tiro te acertou…",2600);setTimeout(function(){endGame(false);},1400);}
+  if(lives<=0){
+    startDeath("homem");
+    toast("O tiro te acertou… o homem de branco cai desacordado.",deathAnim.dur*1000+400);
+  }
   else toast("O tiro te acertou! Corra, mude de direção ou volte para a água. ("+lives+" corações restantes)",3400);
 }
 function caughtByNet(msg){
-  if(gameMode==="historia")return;
+  if(gameMode==="historia"||deathAnim)return;
   lives--;caughtTimer=2.6;invuln=5;energy=clamp(energy-30,5,100);
   caughtSound();
   burstSplash(player.x,player.z,1.6,50);
   el("vignette").style.boxShadow="inset 0 0 140px rgba(200,0,35,.85)";
   setTimeout(function(){el("vignette").style.boxShadow="inset 0 0 120px rgba(180,0,30,0)";},900);
   updateHUD();
-  if(lives<=0){toast(msg,2600);setTimeout(function(){endGame(false);},1400);}
+  if(lives<=0){
+    startDeath("boto");
+    toast(msg+" O boto vira de peito para cima e afunda devagar…",deathAnim.dur*1000+400);
+  }
   else toast(msg+" Você se soltou, mas perdeu um coração. ("+lives+" restantes)",3400);
 }
 updateHUD();drawMinimap();
