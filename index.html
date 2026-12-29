@@ -910,22 +910,118 @@ function glPixelRatio(){
 }
 var renderer=null;
 (function createRenderer(){
-  var attempts=compatGL?[
-    {antialias:false,alpha:false,stencil:false,powerPreference:"default",failIfMajorPerformanceCaveat:false},
-    {antialias:false,alpha:false,stencil:false,failIfMajorPerformanceCaveat:false},
-    {antialias:false,failIfMajorPerformanceCaveat:false}
-  ]:[
-    {antialias:true,alpha:false,stencil:false,powerPreference:"high-performance",failIfMajorPerformanceCaveat:false},
-    {antialias:false,alpha:false,stencil:false,failIfMajorPerformanceCaveat:false},
-    {antialias:false,failIfMajorPerformanceCaveat:false}
+  if(!compatGL){
+    /* Celular, Chrome e notebook: caminho atual, sem nenhuma mudança.
+       A escada de tentativas abaixo vale SOMENTE para o Xbox/Edge de
+       console detectado — o console não pode custar o resto. */
+    var attempts=[
+      {antialias:true,alpha:false,stencil:false,powerPreference:"high-performance",failIfMajorPerformanceCaveat:false},
+      {antialias:false,alpha:false,stencil:false,failIfMajorPerformanceCaveat:false},
+      {antialias:false,failIfMajorPerformanceCaveat:false}
+    ];
+    var lastErr=null;
+    for(var i=0;i<attempts.length&&!renderer;i++){
+      try{renderer=new THREE.WebGLRenderer(attempts[i]);}
+      catch(e){lastErr=e;renderer=null;}
+    }
+    if(!renderer){
+      showGlFail("WebGL indisponível neste navegador"+(lastErr&&lastErr.message?" ("+lastErr.message+")":"")+".");
+    }
+    return;
+  }
+  /* Xbox (Edge do console): a criação do contexto falhou com os
+     atributos anteriores ("Error creating WebGL context"), então aqui
+     tentamos combinações progressivamente mais simples até uma pegar:
+     sem MSAA, sem alpha, sem stencil, energia padrão/baixa (nada de
+     high-performance no console), failIfMajorPerformanceCaveat e
+     preserveDrawingBuffer desligados — o vigia de quadro lê os pixels
+     logo após desenhar, no mesmo quadro, então não precisa preservar.
+     Dois detalhes da biblioteca local (Three r186): ela só aceita
+     WebGL2 (WebGL1 foi removido no r163, não há esse último recurso) e,
+     quando cria o contexto sozinha, força alpha:true ignorando o que
+     pedimos. Por isso criamos canvas+contexto nós mesmos e entregamos
+     prontos ao Three — assim alpha:false vale de verdade. Cada
+     tentativa usa um canvas novo: um canvas cuja criação falhou fica
+     preso ao modo pedido e recusaria os atributos seguintes. */
+  var simples=[
+    {label:"sem MSAA, sem alpha, energia padrão",
+     attrs:{alpha:false,depth:true,stencil:false,antialias:false,
+       premultipliedAlpha:false,preserveDrawingBuffer:false,
+       powerPreference:"default",failIfMajorPerformanceCaveat:false}},
+    {label:"sem MSAA, sem alpha, baixo consumo",
+     attrs:{alpha:false,depth:true,stencil:false,antialias:false,
+       premultipliedAlpha:false,preserveDrawingBuffer:false,
+       powerPreference:"low-power",failIfMajorPerformanceCaveat:false}},
+    {label:"com MSAA, sem alpha, baixo consumo",
+     attrs:{alpha:false,depth:true,stencil:false,antialias:true,
+       premultipliedAlpha:false,preserveDrawingBuffer:false,
+       powerPreference:"low-power",failIfMajorPerformanceCaveat:false}},
+    {label:"sem MSAA, com alpha",
+     attrs:{alpha:true,depth:true,stencil:false,antialias:false,
+       premultipliedAlpha:true,preserveDrawingBuffer:false,
+       failIfMajorPerformanceCaveat:false}},
+    {label:"com MSAA, com alpha",
+     attrs:{alpha:true,depth:true,stencil:false,antialias:true,
+       premultipliedAlpha:true,preserveDrawingBuffer:false,
+       failIfMajorPerformanceCaveat:false}},
+    {label:"só o essencial",
+     attrs:{antialias:false,failIfMajorPerformanceCaveat:false}},
+    {label:"sem atributos (padrões do navegador)",attrs:null}
   ];
-  var lastErr=null;
-  for(var i=0;i<attempts.length&&!renderer;i++){
-    try{renderer=new THREE.WebGLRenderer(attempts[i]);}
-    catch(e){lastErr=e;renderer=null;}
+  var lastErr=null,lastLabel="",creationError="",attemptsMade=0;
+  function discard(gl){
+    /* libera o contexto descartado para não estourar o limite do
+       navegador enquanto descemos a escada */
+    try{
+      var ext=gl&&gl.getExtension("WEBGL_lose_context");
+      if(ext)ext.loseContext();
+    }catch(e){}
+  }
+  function tryOwnContext(step){
+    attemptsMade++;
+    var canvas=document.createElement("canvas");
+    canvas.addEventListener("webglcontextcreationerror",function(e){
+      if(e&&e.statusMessage)creationError=String(e.statusMessage);
+    });
+    var gl=null;
+    try{
+      gl=step.attrs?canvas.getContext("webgl2",step.attrs)
+                   :canvas.getContext("webgl2");
+    }catch(e){lastErr=e;return null;}
+    if(!gl)return null;
+    if(gl.isContextLost&&gl.isContextLost()){discard(gl);return null;}
+    try{
+      return new THREE.WebGLRenderer({canvas:canvas,context:gl,
+        antialias:!!(step.attrs&&step.attrs.antialias),
+        alpha:!!(step.attrs&&step.attrs.alpha),
+        depth:true,stencil:false,
+        premultipliedAlpha:!(step.attrs&&step.attrs.alpha===false),
+        preserveDrawingBuffer:false,
+        failIfMajorPerformanceCaveat:false});
+    }catch(e){lastErr=e;discard(gl);return null;}
+  }
+  for(var j=0;j<simples.length&&!renderer;j++){
+    lastLabel=simples[j].label;
+    renderer=tryOwnContext(simples[j]);
+    if(renderer)
+      renderer.userDataGlAttempt=(j+1)+" de "+simples.length+
+        " — "+simples[j].label;
   }
   if(!renderer){
-    showGlFail("WebGL indisponível neste navegador"+(lastErr&&lastErr.message?" ("+lastErr.message+")":"")+".");
+    var detail="WebGL indisponível neste navegador após "+attemptsMade+
+      " tentativas (última: "+lastLabel+").";
+    if(creationError)detail+=" O navegador informou: "+creationError+(/[.!?]$/.test(creationError)?"":".");
+    else if(lastErr&&lastErr.message)detail+=" ("+lastErr.message+")";
+    detail+=" Feche e reabra o navegador do console e tente de novo.";
+    showGlFail(detail);
+  }else if(renderer.userDataGlAttempt){
+    /* diagnóstico no console: diz em qual degrau o contexto pegou */
+    var attemptInfo=renderer.userDataGlAttempt;
+    setTimeout(function(){
+      if(typeof toast==="function")
+        toast("Compatibilidade do Xbox: cena criada na tentativa "+
+          attemptInfo,5200);
+    },1800);
   }
 })();
 if(!renderer)return; /* sem WebGL: fica a mensagem clara, sem tela branca */
@@ -935,6 +1031,10 @@ try{
   var glDbg=renderer.getContext().getExtension("WEBGL_debug_renderer_info");
   var glName=glDbg?String(renderer.getContext().getParameter(glDbg.UNMASKED_RENDERER_WEBGL)):"";
   if(/swiftshader|llvmpipe|software/i.test(glName))renderer.userDataSoftwareGL=true;
+  /* o Edge do Xbox expõe WebGL2 pelo renderizador por software da
+     Microsoft (WARP); só no console ele conta como software — fora
+     dele, a detecção acima fica exatamente como estava */
+  if(compatGL&&/microsoft basic|basic render|warp/i.test(glName))renderer.userDataSoftwareGL=true;
 }catch(e){}
 renderer.setPixelRatio(glPixelRatio());
 renderer.setSize(window.innerWidth,window.innerHeight);
