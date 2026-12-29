@@ -293,7 +293,29 @@
   body.historia #objective{display:none!important}
   body.historia .livreOnly{display:none}
   body.historia #btnTransform{display:none}
+  /* Ato I: a forma humana entra na história e o botão volta */
+  body.historia.ato1 #btnTransform{display:block}
   body.historia #danger{display:none}
+  #storyBtns{display:flex;gap:6px;flex:none}
+  #diaryBtn{min-height:28px;padding:3px 10px;border-radius:99px;font-size:11px;white-space:nowrap}
+  /* Diário das Lendas: painel sobre o jogo, sem cobrir os controles */
+  #diaryPanel{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(94vw,520px);max-height:min(86dvh,640px);overflow-y:auto;display:none;
+    background:linear-gradient(165deg,rgba(8,32,44,.97),rgba(58,30,52,.97));
+    border:1px solid rgba(255,217,138,.55);border-radius:18px;padding:16px 18px 14px;
+    box-shadow:0 22px 60px rgba(0,0,0,.6);color:#fdf3dc}
+  #diaryPanel.open{display:block}
+  #diaryPanel h2{margin:0 0 2px;font-family:Georgia,"Times New Roman",serif;font-style:italic;
+    font-size:clamp(21px,4vw,27px);color:#ffd98a;text-align:center}
+  #diaryPanel .sub{text-align:center;font-size:12.5px;color:#cfe9e4;margin:0 0 12px}
+  .diaryEntry{border:1px solid rgba(255,217,138,.35);border-radius:12px;padding:9px 12px;margin-bottom:9px;
+    background:rgba(255,248,236,.06)}
+  .diaryEntry .cat{font-size:10px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#ffd98a}
+  .diaryEntry .ttl{font-size:16px;font-weight:800;color:#ffe3ec;margin:1px 0 3px}
+  .diaryEntry p{margin:0;font-size:13.5px;line-height:1.45;color:#eaf6f5}
+  .diaryEntry.locked{opacity:.55}
+  #diaryClose{display:block;margin:4px auto 0;min-height:44px;padding:9px 26px;border-radius:99px;font-size:14.5px}
+  #cardNextBtn{background:linear-gradient(180deg,#e8a13d,#b96a1e);border:1px solid rgba(255,233,176,.7);color:#fff8ec}
   #storyObjective .cap{font-size:11px;font-weight:800;letter-spacing:1.6px;color:#ffd98a;text-transform:uppercase}
   #storyObjective .big{font-size:15.5px;font-weight:800;color:#ffe3ec;line-height:1.25}
   #storyObjective .hint{font-size:12.5px;color:#cfe9e4;line-height:1.35;margin-top:2px}
@@ -549,6 +571,18 @@
     bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   body.gamepad button:focus,body.gamepad input:focus,body.gamepad .modeCard:focus{
     outline:3px solid #ffd98a;outline-offset:2px;filter:brightness(1.22)}
+  /* falha gráfica (WebGL indisponível/contexto perdido): mensagem clara
+     com saída, nunca uma tela branca silenciosa */
+  #glFail{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+    background:rgba(4,26,32,.90);padding:24px;text-align:center}
+  #glFail.open{display:flex}
+  #glFail .box{max-width:560px;background:rgba(6,38,44,.95);border:1px solid rgba(255,217,138,.55);
+    border-radius:18px;padding:26px 28px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  #glFail h2{margin:0 0 10px;font-size:23px;color:#ffd98a}
+  #glFail p{margin:0 0 18px;font-size:16px;line-height:1.55;color:#eaf6f5}
+  #glFailDetail{display:block;margin-top:10px;font-size:12.5px;color:#9fc8c2;word-break:break-word}
+  #glReload{min-height:52px;padding:12px 30px;border-radius:99px;font-size:16.5px;
+    background:linear-gradient(180deg,#f27ba0,#d64f7c);border:2px solid #ffd3df}
   /* TV (Xbox no Edge, 1080p): margens de overscan e HUD legível de longe */
   @media (min-width:1200px){
     body.gamepad #topbar{padding:calc(26px + env(safe-area-inset-top,0px)) 38px 0}
@@ -655,7 +689,10 @@
     <div class="hint" id="storyObjHint"></div>
     <div class="metaRow">
       <div class="meta"><span id="storyArrow">⬆</span> <span id="storyDist"></span> · <span id="storyForm">🐬 boto</span> · <span id="storyProgress"></span></div>
-      <button id="storyMenuBtn" title="Salvar o progresso e voltar ao menu">Salvar e sair</button>
+      <span id="storyBtns">
+        <button id="diaryBtn" title="Diário das Lendas (tecla L)">📖 Diário</button>
+        <button id="storyMenuBtn" title="Salvar o progresso e voltar ao menu">Salvar e sair</button>
+      </span>
     </div>
   </div>
   <canvas id="minimap" width="184" height="256"></canvas>
@@ -684,7 +721,20 @@
 <div class="hud" id="prompt"></div>
 <div id="subtitle" aria-live="polite"><span class="box"><span class="who" id="subWho"></span><span class="line" id="subLine"></span><span class="choices" id="subChoices"></span></span></div>
 <button id="btnInteract"><span id="interactLabel">Interagir</span><small id="interactHint">segure — pode guiar ao mesmo tempo</small><span class="bar"><i id="interactBar"></i></span></button>
+<div id="diaryPanel" role="dialog" aria-label="Diário das Lendas">
+  <h2>📖 Diário das Lendas</h2>
+  <p class="sub">O que o rio já lhe contou — fragmentos <span id="diaryFrag">0/6</span> · confiança <span id="diaryTrust">0</span></p>
+  <div id="diaryList"></div>
+  <button id="diaryClose">Fechar o diário</button>
+</div>
 <div id="padHints" aria-hidden="true"></div>
+<div id="glFail" role="alertdialog" aria-label="Problema gráfico">
+  <div class="box">
+    <h2>🌊 O rio não apareceu</h2>
+    <p id="glFailMsg">O navegador não conseguiu desenhar a cena 3D. Recarregue a página para tentar de novo — seu progresso do Modo História fica salvo neste navegador.<span id="glFailDetail"></span></p>
+    <button id="glReload">Recarregar o jogo</button>
+  </div>
+</div>
 
 <div class="controls" id="leftControls">
   <button class="pad" id="btnLeft" aria-label="Virar à esquerda">◀</button>
@@ -715,6 +765,7 @@
   <p class="keys">Trilha sonora: ♪ <b>O Encanto do Boto</b> — começa ao mergulhar, em loop. Pausa e volume da música ficam no canto superior esquerdo.</p>
   <div class="cardBtns">
     <button id="startBtn">Mergulhar no rio</button>
+    <button id="cardNextBtn" class="hidden">Continuar para o Ato I</button>
     <button id="cardRestartBtn" class="hidden">Recomeçar o Prólogo</button>
     <button id="cardMenuBtn" class="hidden">Voltar ao menu</button>
   </div>
@@ -771,7 +822,7 @@
   <div class="menuPanelWrap" id="panelObjetivos" role="dialog" aria-label="Objetivos">
     <div class="menuPanel">
       <h2>Objetivos</h2>
-      <p><b>Modo História — Prólogo (M00):</b> siga o objetivo no topo da tela: aprenda a nadar, mergulhar, subir, cantar e saltar, siga o assobio incomum, liberte quem estiver preso e examine a pedra das seis marcas. O progresso fica salvo neste navegador para continuar depois.</p>
+      <p><b>Modo História — Prólogo (M00) e Ato I (M01–M02):</b> siga o objetivo no topo da tela. No Prólogo, aprenda a nadar, mergulhar, subir, cantar e saltar, liberte quem estiver preso e examine a pedra das seis marcas. No Ato I, chegue à margem da festa de São João, vire o homem de branco (T), converse com os moradores, encontre Dona Alzira e recupere o objeto de família submerso para ganhar o Fragmento 1 da cantiga. O 📖 Diário das Lendas guarda o que você descobriu. O progresso fica salvo neste navegador para continuar depois.</p>
       <p><b>Modo Livre</b> — o jogo de sempre:</p>
       <ul>
         <li><b>Encante as 6 ribeirinhas</b> lavando roupa nos trapiches: chegue perto, <b>cante</b> (♪ / tecla F) e <b>salte</b> (Espaço) para completar o encanto.</li>
@@ -819,8 +870,8 @@
         </button>
         <button class="modeCard" id="modeHistoria">
           <span class="t">🌕 Modo História</span>
-          <span class="d">Viva o conto capítulo a capítulo. Começa pelo <b>Prólogo — O chamado do rio</b>: aprenda a nadar, mergulhar, cantar e saltar ao entardecer, siga um assobio incomum e descubra o que o rio está pedindo.</span>
-          <span class="tag">Novo · Prólogo jogável (M00)</span>
+          <span class="d">Viva o conto capítulo a capítulo: o <b>Prólogo — O chamado do rio</b> ao entardecer e, na noite seguinte, o <b>Ato I</b> — vire o homem de branco, entre na festa de São João, conheça Dona Alzira e recupere o primeiro fragmento da cantiga.</span>
+          <span class="tag">Novo · Prólogo + Ato I (M00–M02)</span>
         </button>
         <div class="modeSub">
           <button id="modeContinuar">Continuar o Prólogo</button>
@@ -852,26 +903,95 @@ window.addEventListener("error",function(e){
 });
 var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---------- renderer / scene ---------- */
-var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
+/* ---------- renderer / scene ----------
+   Xbox (Edge do console): o menu e o HUD carregavam, mas a cena 3D
+   entrava lavada/branca desde o início da partida. No console o jogo
+   usa um modo de compatibilidade enxuto — sem MSAA, sem mapa de
+   sombras, resolução limitada a 1080p e contexto simples — e um vigia
+   de quadro (mais abaixo, junto do loop) confere se a cena realmente
+   apareceu; se vier uniforme/lavada, ele degrada em níveis (cor,
+   névoa, sprites, shaders de céu/água) até o rio aparecer. Celular e
+   PC seguem exatamente como estavam; o vigia só age se o quadro sair
+   em branco, o que neles não acontece. */
+var compatGL=/xbox/i.test(navigator.userAgent||"");
+var glTier=0,glFailOpen=false,skyBasicMat=null,waterBasicMat=null;
+var glWatch={next:0,fails:0,done:false,buf:null};
+var glFrameErrors=0,glFrameRendered=false,glToastDone=false;
+function showGlFail(detail){
+  glFailOpen=true;
+  var box=document.getElementById("glFail");
+  if(detail)document.getElementById("glFailDetail").textContent=detail;
+  box.classList.add("open");
+  var btn=document.getElementById("glReload");
+  if(btn)setTimeout(function(){btn.focus();},60);
+}
+function hideGlFail(){
+  glFailOpen=false;
+  document.getElementById("glFail").classList.remove("open");
+}
+document.getElementById("glReload").addEventListener("click",function(){
+  window.location.reload();
+});
+function glPixelRatio(){
+  var base;
+  if(renderer&&renderer.userDataSoftwareGL)base=0.55;
+  else if(compatGL)base=Math.min(window.devicePixelRatio||1,1,1920/Math.max(1,window.innerWidth));
+  else base=Math.min(window.devicePixelRatio||1,1.35);
+  if(glTier>=2)base=Math.min(base,0.75);
+  return Math.max(0.4,base);
+}
+var renderer=null;
+(function createRenderer(){
+  var attempts=compatGL?[
+    {antialias:false,alpha:false,stencil:false,powerPreference:"default",failIfMajorPerformanceCaveat:false},
+    {antialias:false,alpha:false,stencil:false,failIfMajorPerformanceCaveat:false},
+    {antialias:false,failIfMajorPerformanceCaveat:false}
+  ]:[
+    {antialias:true,alpha:false,stencil:false,powerPreference:"high-performance",failIfMajorPerformanceCaveat:false},
+    {antialias:false,alpha:false,stencil:false,failIfMajorPerformanceCaveat:false},
+    {antialias:false,failIfMajorPerformanceCaveat:false}
+  ];
+  var lastErr=null;
+  for(var i=0;i<attempts.length&&!renderer;i++){
+    try{renderer=new THREE.WebGLRenderer(attempts[i]);}
+    catch(e){lastErr=e;renderer=null;}
+  }
+  if(!renderer){
+    showGlFail("WebGL indisponível neste navegador"+(lastErr&&lastErr.message?" ("+lastErr.message+")":"")+".");
+  }
+})();
+if(!renderer)return; /* sem WebGL: fica a mensagem clara, sem tela branca */
 /* sem GPU (renderização por software): resolução menor e sem mapa de
    sombras para o jogo continuar jogável; em aparelho com GPU nada muda */
 try{
   var glDbg=renderer.getContext().getExtension("WEBGL_debug_renderer_info");
   var glName=glDbg?String(renderer.getContext().getParameter(glDbg.UNMASKED_RENDERER_WEBGL)):"";
-  if(/swiftshader|llvmpipe|software/i.test(glName)){
-    renderer.setPixelRatio(0.55);
-    renderer.userDataSoftwareGL=true;
-  }
+  if(/swiftshader|llvmpipe|software/i.test(glName))renderer.userDataSoftwareGL=true;
 }catch(e){}
+renderer.setPixelRatio(glPixelRatio());
 renderer.setSize(window.innerWidth,window.innerHeight);
-renderer.shadowMap.enabled=!renderer.userDataSoftwareGL;
+renderer.setClearColor(0x0d3038,1);
+renderer.shadowMap.enabled=!renderer.userDataSoftwareGL&&!compatGL;
 renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
 if("outputColorSpace" in renderer&&THREE.SRGBColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.getElementById("game").appendChild(renderer.domElement);
+/* contexto perdido (o Edge do console pode derrubar a GPU): avisa com
+   saída clara e, se o navegador restaurar, recompila e volta a desenhar */
+renderer.domElement.addEventListener("webglcontextlost",function(e){
+  e.preventDefault();
+  showGlFail("O contexto gráfico foi perdido. Aguarde um instante — se a cena não voltar, recarregue o jogo.");
+});
+renderer.domElement.addEventListener("webglcontextrestored",function(){
+  hideGlFail();
+  scene.traverse(function(o){
+    if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){m.needsUpdate=true;});
+  });
+  renderer.setPixelRatio(glPixelRatio());
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  glWatch.done=false;glWatch.fails=0;glWatch.next=performance.now()+1600;
+});
 
 var scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xcfe4dd,90,520);
@@ -1073,10 +1193,12 @@ function resolveCollisions(isMan,dt){
 /* ---------- sky, sun disc, clouds ---------- */
 var skyUni={top:{value:new THREE.Color(0x4fa8d8)},mid:{value:new THREE.Color(0xa8d8e8)},bot:{value:new THREE.Color(0xffe9c4)}};
 var sky=new THREE.Mesh(new THREE.SphereGeometry(1100,24,16),new THREE.ShaderMaterial({
-  side:THREE.BackSide,depthWrite:false,uniforms:skyUni,
+  side:THREE.BackSide,depthWrite:false,depthTest:true,fog:false,uniforms:skyUni,
+  precision:compatGL?"mediump":null,
   vertexShader:"varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
   fragmentShader:"uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.18?mix(mid,top,smoothstep(0.18,0.75,h)):mix(bot,mid,smoothstep(-0.08,0.18,h));gl_FragColor=vec4(c,1.0);}"
 }));
+sky.renderOrder=-1;sky.frustumCulled=false;
 scene.add(sky);
 
 function softTexture(draw,size){
@@ -1225,7 +1347,9 @@ var water=new THREE.Mesh(
       "uniform float time;uniform vec3 sunDir;uniform vec3 camPos;uniform vec3 fogColor;uniform vec3 botoPos;",
       "uniform float lightLevel;uniform vec3 specColor;uniform vec3 skyReflect;",
       "varying vec3 vW;varying float vWave;",
-      "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
+      /* hash sem sin(): o clássico fract(sin(...)*43758) depende da
+         precisão do GPU e pode degenerar no ANGLE/Direct3D do console */
+      "float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
       "float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);",
       "return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}",
       "void main(){",
@@ -1253,7 +1377,8 @@ var water=new THREE.Mesh(
       "col*=lightLevel;",
       "col+=specColor*spec*mix(0.55,1.0,lightLevel);",
       "float dist=length(camPos-vW);",
-      "float uw=smoothstep(0.25,-0.7,camPos.y);",
+      /* smoothstep com bordas invertidas é indefinido em GLSL */
+      "float uw=1.0-smoothstep(-0.7,0.25,camPos.y);",
       "col=mix(col,(vec3(0.42,0.72,0.68)+specColor*spec*0.4)*mix(0.38,1.0,lightLevel),uw*0.55);",
       "col=mix(col,fogColor,smoothstep(mix(90.0,4.0,uw),mix(520.0,58.0,uw),dist));",
       "float fora=length(cross(botoPos-camPos,normalize(vW-camPos)));",
@@ -3946,6 +4071,7 @@ var SaveManager={
       data.songFragments=data.songFragments||0;
       data.communityTrust=data.communityTrust||0;
       data.flags=data.flags||{};
+      data.discoveredEntries=data.discoveredEntries||[];
       data.settings=data.settings||{};
       return data;
     }catch(e){return null;}
@@ -4011,7 +4137,10 @@ var STORY_POS={
   anel:{x:0,z:112},
   jovem:{x:-15,z:34},
   pedra:{x:-33,z:14},
-  festa:{x:-50,z:95}
+  festa:{x:-50,z:95},
+  margemFesta:{x:-34,z:95},
+  alzira:{x:-57,z:95},
+  medalhao:{x:-16,z:58}
 };
 var QUESTS={
   M00:{
@@ -4042,15 +4171,64 @@ var QUESTS={
        hint:"Perto da margem, uma pedra antiga guarda seis marcas. Chegue perto e segure EXAMINAR (ou a tecla E).",
        target:{x:STORY_POS.pedra.x,z:STORY_POS.pedra.z,r:12},spawn:{x:-20,z:26,yaw:0.9}}
     ]
+  },
+  M01:{
+    id:"M01",title:"O desconhecido da festa",chapter:"ATO_I",chapterLabel:"Ato I",
+    objectives:[
+      {id:"margem-festa",type:"reach",title:"Nade até a margem da festa",
+       hint:"A fogueira já acendeu na vila. Siga a seta até a margem, na superfície, bem perto da areia.",
+       target:{x:STORY_POS.margemFesta.x,z:STORY_POS.margemFesta.z,r:9},
+       spawn:{x:-22,z:95,yaw:Math.PI/2,form:"boto"}},
+      {id:"virar-homem",type:"transform",form:"homem",title:"Saia da água como o homem de branco",
+       hint:"Encoste na margem e toque em 🎩 VIRAR HOMEM (ou a tecla T). Terno branco, cartola firme — o orifício fica escondido.",
+       target:{x:STORY_POS.margemFesta.x,z:STORY_POS.margemFesta.z,r:12},
+       spawn:{x:-31,z:95,yaw:Math.PI/2,form:"boto"}},
+      {id:"entrar-festa",type:"reach",form:"homem",title:"Entre na festa de São João",
+       hint:"Caminhe com ▲/W até a fogueira, entre as bandeirolas. Shift ou CORRER apressa o passo.",
+       target:{x:-47,z:90,r:5},
+       spawn:{x:-46.5,z:95,yaw:Math.PI/2,form:"homem"}},
+      {id:"conversar",type:"talkCount",need:2,title:"Converse com os moradores da festa",
+       hint:"Chegue perto de um morador e toque em CONVERSAR (ou a tecla E). Ouça dois deles — a vila guarda o conto.",
+       spawn:{x:-48,z:95,yaw:Math.PI/2,form:"homem"}},
+      {id:"alzira",type:"talk",npc:"alzira",title:"Encontre Dona Alzira",
+       hint:"A senhora de xale roxo, do outro lado da casa da festa, observa você desde que chegou. Contorne a casa, chegue perto e toque em CONVERSAR (ou a tecla E).",
+       target:{x:STORY_POS.alzira.x,z:STORY_POS.alzira.z,r:6},
+       spawn:{x:-48,z:95,yaw:Math.PI/2,form:"homem"}}
+    ]
+  },
+  M02:{
+    id:"M02",title:"A cantiga esquecida",chapter:"ATO_I",chapterLabel:"Ato I",
+    objectives:[
+      {id:"pedido-alzira",type:"talk",npc:"alzira",title:"Ouça o pedido de Dona Alzira",
+       hint:"Ela tem algo a lhe pedir antes de confiar o primeiro fragmento. Chegue perto e toque em CONVERSAR (ou a tecla E).",
+       target:{x:STORY_POS.alzira.x,z:STORY_POS.alzira.z,r:6},
+       spawn:{x:-55.8,z:95,yaw:Math.PI/2,form:"homem"}},
+      {id:"voltar-agua",type:"transform",form:"boto",title:"Volte ao rio e vire boto",
+       hint:"Desça até a margem, aproxime-se da água e toque em 🐬 VIRAR BOTO (ou a tecla T).",
+       target:{x:STORY_POS.margemFesta.x,z:STORY_POS.margemFesta.z,r:14},
+       spawn:{x:-48,z:95,yaw:-Math.PI/2,form:"homem"}},
+      {id:"localizar-medalhao",type:"echo",title:"Localize o medalhão pelo eco do canto",
+       hint:"Cante (♪ ou tecla F) e ouça o eco: quanto mais perto, mais forte a resposta de prata. Mergulhe perto do marcador.",
+       target:{x:STORY_POS.medalhao.x,z:STORY_POS.medalhao.z,r:10},
+       spawn:{x:-30,z:80,yaw:-0.55,form:"boto"}},
+      {id:"recuperar-medalhao",type:"recover",title:"Recupere o medalhão submerso",
+       hint:"Mergulhe até perto do brilho e segure RECUPERAR (ou a tecla E) até a barra encher — pode guiar ao mesmo tempo.",
+       target:{x:STORY_POS.medalhao.x,z:STORY_POS.medalhao.z,r:11},
+       spawn:{x:-20,z:66,yaw:-0.46,form:"boto"}},
+      {id:"entregar-medalhao",type:"talk",npc:"alzira",form:"homem",title:"Entregue o medalhão a Dona Alzira",
+       hint:"Volte à margem da festa, vire homem de branco (T) e entregue o medalhão a Dona Alzira.",
+       target:{x:STORY_POS.alzira.x,z:STORY_POS.alzira.z,r:6},
+       spawn:{x:-30,z:88,yaw:Math.PI/2,form:"boto"}}
+    ]
   }
 };
 
 /* ---------- GameState do Modo História ---------- */
 var story={
   questId:"M00",objectiveIndex:0,completedObjectives:[],completedQuests:[],
-  songFragments:0,communityTrust:0,flags:{},
-  lock:false,cine:0,cinePhase:0,cineActive:false,endPending:false,
-  interactHold:0,interacting:false,
+  songFragments:0,communityTrust:0,flags:{},discovered:[],
+  lock:false,cine:0,cinePhase:0,cineActive:false,endPending:false,endKind:"",
+  interactHold:0,interacting:false,talkingTo:null,echoSung:false,night01:0,
   whistleT:2.5,festaBeat:0,startedAt:0,hudCache:""
 };
 function storyQuest(){return QUESTS[story.questId];}
@@ -4069,6 +4247,7 @@ function storyCheckpoint(){
     songFragments:story.songFragments,
     communityTrust:story.communityTrust,
     flags:story.flags,
+    discoveredEntries:story.discovered.slice(),
     settings:storySettingsSnapshot()
   });
 }
@@ -4092,7 +4271,11 @@ var Narrator={
     "prologo-13-assobio-terceiro.mp3","prologo-14-tres-assobios.mp3",
     "prologo-15-rio-sua-casa.mp3","prologo-16-boto-jovem-preso.mp3",
     "prologo-17-ele-chama-cansado.mp3","prologo-18-encontro-das-aguas.mp3",
-    "prologo-19-ar-outra-vez.mp3"],
+    "prologo-19-ar-outra-vez.mp3",
+    "ato1-01-noite-seguinte.mp3","ato1-02-homem-de-branco.mp3",
+    "ato1-03-alzira-sabe.mp3","ato1-04-seis-vozes.mp3",
+    "ato1-05-medalhao-no-fundo.mp3","ato1-06-eco-de-prata.mp3",
+    "ato1-07-primeiro-fragmento.mp3","ato1-08-uma-voz-de-seis.mp3"],
   preload:function(){
     if(this.preloaded.length)return;
     var self=this;
@@ -4226,7 +4409,8 @@ if("speechSynthesis" in window){
 /* ---------- DialogueManager: narração, legenda e escolhas ---------- */
 var DialogueManager={
   queue:[],current:null,timer:0,
-  say:function(lines){ /* [{who,text,dur}] */
+  say:function(lines,onDone){ /* [{who,text,dur}] + callback ao fim da última fala */
+    if(onDone&&lines.length)lines[lines.length-1].onDone=onDone;
     this.queue=this.queue.concat(lines);
     if(!this.current)this.next();
   },
@@ -4236,6 +4420,8 @@ var DialogueManager={
   },
   next:function(){
     Narrator.stop(); /* avançar cancela a fala anterior */
+    var finished=this.current;
+    if(finished&&finished.onDone){var cb=finished.onDone;finished.onDone=null;cb();}
     this.current=this.queue.shift()||null;
     var box=el("subtitle"),ch=el("subChoices");
     ch.innerHTML="";
@@ -4253,7 +4439,8 @@ var DialogueManager={
         b.addEventListener("click",function(){
           self.current=null;
           if(opt.onPick)opt.onPick();
-          if(opt.lines)self.say(opt.lines);
+          if(opt.lines)self.say(opt.lines,opt.onDone);
+          else if(opt.onDone){opt.onDone();self.next();}
           else self.next();
         });
         ch.appendChild(b);
@@ -4736,11 +4923,286 @@ var festaDancers=[],festaFire=null,festaLight=null;
   });
 })();
 
+/* ---------- Ato I: a festa ganha vida (moradores, mesas, luzes) ----------
+   NPCs leves, reaproveitando os modelos existentes: Rosa dançando,
+   Benedita e Seu Firmino conversando, Dona Alzira observando — cada um
+   com nome sobre a cabeça e fala própria. Tudo no festaGroup, que só
+   aparece no Modo História; o Modo Livre não muda. */
+function nameLabel(text,gold){
+  var c=document.createElement("canvas");c.width=320;c.height=80;
+  var g=c.getContext("2d");
+  g.fillStyle="rgba(8,20,34,.72)";
+  var r=34;g.beginPath();
+  g.moveTo(14+r,8);g.lineTo(306-r,8);g.quadraticCurveTo(306,8,306,8+r);
+  g.lineTo(306,72-r);g.quadraticCurveTo(306,72,306-r,72);g.lineTo(14+r,72);
+  g.quadraticCurveTo(14,72,14,72-r);g.lineTo(14,8+r);g.quadraticCurveTo(14,8,14+r,8);
+  g.fill();
+  g.strokeStyle=gold?"rgba(255,217,138,.95)":"rgba(255,217,138,.45)";g.lineWidth=3;g.stroke();
+  g.fillStyle=gold?"#ffd98a":"#fff8ec";
+  g.font="800 34px 'Trebuchet MS',sans-serif";g.textAlign="center";g.textBaseline="middle";
+  g.fillText(text,160,42);
+  var tex=new THREE.CanvasTexture(c);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+  sp.scale.set(2.7,0.675,1);sp.position.y=2.62;
+  return sp;
+}
+var festaNPCs=[];
+function addFestaNPC(id,name,g,x,z,role){
+  g.position.set(x,groundHeight(x,z)+0.05,z);
+  g.add(nameLabel(name,id==="alzira"));
+  festaGroup.add(g);
+  var npc={id:id,name:name,g:g,x:x,z:z,role:role,phase:Math.random()*6.28,
+           baseY:g.position.y,baseYaw:g.rotation.y};
+  festaNPCs.push(npc);
+  addCollider(x,z,0.42,groundHeight(x,z)-0.5,groundHeight(x,z)+2.4,"historia");
+  return npc;
+}
+(function buildAto1Festa(){
+  /* moradores com nome e fala (M01) */
+  var rosa=makeWoman(0xe94f6a,0xa06a42,0x1e140e);rosa.rotation.y=2.2;
+  addFestaNPC("rosa","Rosa",rosa,-46.8,88.6,"danca");
+  var bene=makeWoman(0x4a9e6a,0x7a4e30,0x241612);bene.rotation.y=-2.4;
+  addFestaNPC("benedita","Benedita",bene,-47.5,101.5,"conversa");
+  var firm=makeFisherman(0x3e6ea8);
+  firm.userData.rifle.visible=false;firm.userData.paddle.visible=false;
+  firm.rotation.y=2.6;
+  addFestaNPC("firmino","Seu Firmino",firm,-55.5,102.5,"conversa");
+  /* Dona Alzira: xale roxo, cabelo grisalho, bengala */
+  var alz=makeWoman(0x5a3d7a,0x7a4e30,0xd8d3c8);alz.rotation.y=Math.PI/2;
+  var shawl=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.10,8,18),mat(0x8a5aa8,0.9));
+  shawl.rotation.x=Math.PI/2.25;shawl.position.set(0,1.52,-0.03);alz.add(shawl);
+  var cane=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.034,1.25,7),mat(0x5a4230,0.9));
+  cane.position.set(0.42,0.62,0.18);cane.rotation.z=0.10;alz.add(cane);
+  var caneTop=new THREE.Mesh(new THREE.SphereGeometry(0.06,10,8),mat(0xc9a86a,0.4,0.5));
+  caneTop.position.set(0.36,1.26,0.18);alz.add(caneTop);
+  addFestaNPC("alzira","Dona Alzira",alz,STORY_POS.alzira.x,STORY_POS.alzira.z,"alzira");
+  /* moradores de fundo: conversa em dupla e tocador de zabumba */
+  [[-52.5,88.2,0x2e9cca,1.2],[-53.6,89.3,0xf6c945,-1.9]].forEach(function(cfg,i){
+    var w=makeWoman(cfg[2],i?0x8a5a3b:0xb07a4e,0x241612);
+    w.position.set(cfg[0],groundHeight(cfg[0],cfg[1])+0.05,cfg[1]);
+    w.rotation.y=cfg[3];festaGroup.add(w);
+    festaNPCs.push({id:"fundo"+i,name:"",g:w,x:cfg[0],z:cfg[1],role:"conversa",
+      phase:i*2.7+1,baseY:w.position.y,baseYaw:cfg[3]});
+  });
+  var toc=makeFisherman(0xc94f4f);
+  toc.userData.rifle.visible=false;toc.userData.paddle.visible=false;
+  toc.position.set(-53,groundHeight(-53,101)+0.05,101);toc.rotation.y=0.7;
+  var drum=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.34,16),mat(0xa8814f,0.9));
+  drum.rotation.x=Math.PI/2;drum.position.set(0,0.95,0.42);toc.add(drum);
+  var drumSkin=new THREE.Mesh(new THREE.CircleGeometry(0.40,16),mat(0xf2e3c4,0.85));
+  drumSkin.position.set(0,0.95,0.60);toc.add(drumSkin);
+  festaGroup.add(toc);
+  festaNPCs.push({id:"tocador",name:"",g:toc,x:-53,z:101,role:"toca",
+    phase:0.4,baseY:toc.position.y,baseYaw:0.7});
+  /* mesas da festa com toalha, garrafas e bancos de tronco */
+  [[-49,103.5,0.4],[-56,90.5,-0.3]].forEach(function(cfg){
+    var tx=cfg[0],tz=cfg[1],ty=groundHeight(tx,tz);
+    var table=new THREE.Group();
+    var top=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.10,1.1),mat(0xe94f6a,0.9));
+    top.position.y=0.82;top.castShadow=true;table.add(top);
+    var cloth=new THREE.Mesh(new THREE.BoxGeometry(2.7,0.34,1.2),mat(0xfff6e8,0.95));
+    cloth.position.y=0.62;table.add(cloth);
+    [[-1.15,-0.42],[1.15,-0.42],[-1.15,0.42],[1.15,0.42]].forEach(function(lg){
+      var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.06,0.8,7),mat(0x5a4230,1));
+      leg.position.set(lg[0],0.4,lg[1]);table.add(leg);
+    });
+    [0x2e9cca,0xf6c945,0x7bc96f,0xff8c42].forEach(function(c,bi){
+      var bottle=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.08,0.34,8),mat(c,0.35));
+      bottle.position.set(-0.9+bi*0.55,1.04,(bi%2?0.22:-0.2));table.add(bottle);
+      var plate=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.13,0.04,12),mat(0xffffff,0.6));
+      plate.position.set(-0.65+bi*0.5,0.89,(bi%2?-0.25:0.25));table.add(plate);
+    });
+    table.position.set(tx,ty+0.05,tz);table.rotation.y=cfg[2];
+    festaGroup.add(table);
+    addCollider(tx,tz,1.35,ty-0.5,ty+1.3,"historia");
+    [-1.05,1.05].forEach(function(off){
+      var bench=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.19,2.3,9),mat(0x6e4f30,1));
+      bench.rotation.z=Math.PI/2;bench.rotation.y=cfg[2];
+      bench.position.set(tx-Math.sin(cfg[2])*off,groundHeight(tx,tz+off)+0.22,tz+off);
+      festaGroup.add(bench);
+    });
+  });
+  /* barraquinha de comidas típicas */
+  (function barraca(){
+    var bx=-58.5,bz=88,by=groundHeight(bx,bz);
+    var g=new THREE.Group();
+    [[-1.6,-1],[1.6,-1],[-1.6,1],[1.6,1]].forEach(function(p){
+      var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.07,2.7,7),mat(0x5a4230,1));
+      pole.position.set(p[0],1.35,p[1]);g.add(pole);
+    });
+    for(var s=0;s<6;s++){
+      var stripe=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.06,2.7),
+        mat(s%2?0xfff6e8:0xe94f6a,0.9));
+      stripe.position.set(-1.55+s*0.62,2.78,0);stripe.rotation.z=0.16;g.add(stripe);
+    }
+    var counter=new THREE.Mesh(new THREE.BoxGeometry(3.3,0.9,1.7),mat(0x8a6a44,0.95));
+    counter.position.y=0.45;counter.castShadow=true;g.add(counter);
+    [0xf6c945,0xff8c42,0xe94f6a,0x7bc96f,0xf6c945].forEach(function(c,ci){
+      var food=new THREE.Mesh(new THREE.SphereGeometry(0.20,10,8),mat(c,0.8));
+      food.scale.y=0.62;food.position.set(-1.25+ci*0.62,1.02,0.25);g.add(food);
+    });
+    g.position.set(bx,by+0.05,bz);g.rotation.y=0.5;
+    festaGroup.add(g);
+    addCollider(bx,bz,1.9,by-0.5,by+2.6,"historia");
+  })();
+  /* pedras ao redor da fogueira */
+  for(var si=0;si<9;si++){
+    var sa=si/9*Math.PI*2;
+    var stone=new THREE.Mesh(new THREE.DodecahedronGeometry(0.24,0),mat(0x6a6a72,1));
+    stone.position.set(-50+Math.cos(sa)*1.25,
+      groundHeight(-50+Math.cos(sa)*1.25,95+Math.sin(sa)*1.25)+0.14,
+      95+Math.sin(sa)*1.25);
+    stone.rotation.set(si,si*1.7,si*0.6);festaGroup.add(stone);
+  }
+  addCollider(-50,95,1.15,groundHeight(-50,95)-0.5,groundHeight(-50,95)+1.6,"historia");
+  /* cordões de luzinhas quentes entre os postes das bandeirolas */
+  var bulbPos=[],bulbCol=[],warm=new THREE.Color();
+  [[86], [104]].forEach(function(row){
+    for(var i=0;i<=22;i++){
+      var t=i/22,x=lerp(-58,-43,t);
+      var y=lerp(groundHeight(-58,row[0])+5.15,groundHeight(-43,row[0])+5.15,t)
+        -Math.sin(t*Math.PI)*0.95;
+      bulbPos.push(x,y,row[0]);
+      warm.setHSL(0.09+((i*37)%10)*0.008,0.95,0.66);
+      bulbCol.push(warm.r,warm.g,warm.b);
+    }
+  });
+  var bulbGeo=new THREE.BufferGeometry();
+  bulbGeo.setAttribute("position",new THREE.Float32BufferAttribute(bulbPos,3));
+  bulbGeo.setAttribute("color",new THREE.Float32BufferAttribute(bulbCol,3));
+  var bulbs=new THREE.Points(bulbGeo,new THREE.PointsMaterial({map:softTex,size:0.42,
+    vertexColors:true,transparent:true,opacity:0.95,depthWrite:false,
+    blending:THREE.AdditiveBlending}));
+  bulbs.frustumCulled=false;festaGroup.add(bulbs);
+})();
+/* medalhão de família submerso (M02): prata com vitória-régia gravada */
+var medalhao=new THREE.Group();
+(function buildMedalhao(){
+  var silver=new THREE.MeshStandardMaterial({color:0xdfe6ee,roughness:0.28,metalness:0.85,
+    emissive:0x8fb8c9,emissiveIntensity:0.35});
+  var disc=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.09,24),silver);
+  disc.rotation.x=Math.PI/2.4;medalhao.add(disc);
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.055,10,28),silver);
+  rim.rotation.x=Math.PI/2.4-Math.PI/2;medalhao.add(rim);
+  var leaf=new THREE.Mesh(new THREE.CircleGeometry(0.27,20,0.5,5.3),
+    new THREE.MeshStandardMaterial({color:0x3e9e5a,roughness:0.6,side:THREE.DoubleSide,
+      emissive:0x1e5a34,emissiveIntensity:0.5}));
+  leaf.position.set(0,0.07,0.02);leaf.rotation.x=-Math.PI/2+0.42;medalhao.add(leaf);
+  var flower=new THREE.Mesh(new THREE.SphereGeometry(0.09,10,8),
+    new THREE.MeshStandardMaterial({color:0xffb7c9,roughness:0.5,emissive:0xd64f7c,emissiveIntensity:0.55}));
+  flower.position.set(0.10,0.13,0.10);medalhao.add(flower);
+  for(var ci=0;ci<7;ci++){
+    var link=new THREE.Mesh(new THREE.TorusGeometry(0.09,0.022,6,12),silver);
+    link.position.set(-0.35-ci*0.15,0.16+Math.sin(ci*1.1)*0.05,-0.12-ci*0.06);
+    link.rotation.set(ci*0.7,ci*1.1,0);medalhao.add(link);
+  }
+  var glow=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xbfe8ff,
+    transparent:true,opacity:0.65,depthWrite:false,blending:THREE.AdditiveBlending}));
+  glow.scale.set(2.6,2.6,1);medalhao.add(glow);
+  medalhao.userData={glow:glow};
+  medalhao.position.set(STORY_POS.medalhao.x,-2.55,STORY_POS.medalhao.z);
+  medalhao.visible=false;
+  storyGroup.add(medalhao);
+})();
+function festaNPC(id){
+  for(var i=0;i<festaNPCs.length;i++)if(festaNPCs[i].id===id)return festaNPCs[i];
+  return null;
+}
+function updateFestaNPCs(dt){
+  festaNPCs.forEach(function(n){
+    var u=n.g.userData;
+    var dx=player.x-n.x,dz=player.z-n.z;
+    var dist=Math.hypot(dx,dz);
+    var near=gameMode==="historia"&&state==="playing"&&dist<8;
+    if(n.role==="danca"&&!near){
+      n.g.position.y=n.baseY+Math.abs(Math.sin(perf*3.4+n.phase))*0.10;
+      n.g.rotation.y=n.baseYaw+Math.sin(perf*1.7+n.phase)*0.7;
+      u.armL.rotation.x=-2.4+Math.sin(perf*3.4+n.phase)*0.5;
+      u.armR.rotation.x=-2.4-Math.sin(perf*3.4+n.phase)*0.5;
+      u.armL.rotation.z=0.5;u.armR.rotation.z=-0.5;
+    }else if(n.role==="toca"){
+      n.g.position.y=n.baseY+Math.abs(Math.sin(perf*3.4+n.phase))*0.04;
+      u.armL.rotation.x=-0.9+Math.sin(perf*6.8+n.phase)*0.45;
+      u.armR.rotation.x=-0.9-Math.sin(perf*6.8+n.phase)*0.45;
+      u.armL.rotation.z=0.25;u.armR.rotation.z=-0.25;
+    }else{
+      /* conversa: balanço suave, gestos, e vira para o jogador ao chegar perto */
+      n.g.position.y=n.baseY+Math.sin(perf*1.9+n.phase)*0.025;
+      var gest=near?0.35:1;
+      u.armL.rotation.x=Math.sin(perf*1.6+n.phase)*0.38*gest-0.12;
+      u.armR.rotation.x=Math.cos(perf*1.35+n.phase)*0.38*gest-0.12;
+      u.armL.rotation.z=0.28;u.armR.rotation.z=-0.28;
+      var targetYaw=near?Math.atan2(dx,dz):n.baseYaw+Math.sin(perf*0.5+n.phase)*0.3;
+      var dy=targetYaw-n.g.rotation.y;
+      while(dy>Math.PI)dy-=Math.PI*2;
+      while(dy<-Math.PI)dy+=Math.PI*2;
+      n.g.rotation.y+=clamp(dy,-dt*2.6,dt*2.6);
+    }
+  });
+  if(medalhao.visible){
+    medalhao.rotation.y=perf*0.5;
+    medalhao.position.y=-2.55+Math.sin(perf*1.3)*0.10;
+    medalhao.userData.glow.material.opacity=0.5+Math.sin(perf*2.4)*0.2;
+  }
+}
+
+/* ---------- Diário das Lendas (mínimo: registros desbloqueáveis) ---------- */
+var DIARY=[
+  {id:"pedra",cat:"Lugares",title:"A pedra das seis marcas",
+   text:"Na margem, uma pedra antiga guarda seis marcas esculpidas em arco. Ao examiná-la, elas acenderam uma a uma — seis marcas, seis vozes, o começo de uma cantiga que a vila quase esqueceu."},
+  {id:"vila",cat:"Lugares",title:"A vila ribeirinha e a festa de São João",
+   text:"Casas de palafita, trapiches e canoas. Na noite de São João, bandeirolas, fogueira e zabumba chamam todo mundo para a margem — inclusive quem vem do rio, de terno e cartola brancos."},
+  {id:"alzira",cat:"Personagens",title:"Dona Alzira",
+   text:"A mais velha da vila, guardiã da memória do rio. Ela conhece a cantiga antiga e sabe quem guarda cada pedaço dela: seis mulheres, seis vozes. Olhou para a cartola, depois para o rio — ela sabe."},
+  {id:"fragmento1",cat:"Artefatos",title:"Fragmento 1 da cantiga — o medalhão",
+   text:"O medalhão de prata da família de Dona Alzira, com uma vitória-régia gravada, dormia no fundo do rio. Devolvido às mãos dela, a cantiga lembrou do primeiro verso: a voz de quem guarda a memória."}
+];
+function diaryUnlock(id,silent){
+  if(story.discovered.indexOf(id)>=0)return;
+  story.discovered.push(id);
+  if(!silent)toast("📖 Novo registro no Diário das Lendas",3000);
+  storyCheckpoint();
+}
+function diarySyncFromProgress(){
+  /* saves antigos: o diário reconhece o que já foi vivido */
+  if(story.flags.pedraExaminada)diaryUnlock("pedra",true);
+  if(story.completedQuests.indexOf("M01")>=0||story.flags.conheceuAlzira){
+    diaryUnlock("vila",true);diaryUnlock("alzira",true);
+  }
+  if(story.songFragments>=1)diaryUnlock("fragmento1",true);
+}
+function renderDiary(){
+  el("diaryFrag").textContent=story.songFragments+"/6";
+  el("diaryTrust").textContent=story.communityTrust;
+  var html="";
+  DIARY.forEach(function(e){
+    var open=story.discovered.indexOf(e.id)>=0;
+    html+='<div class="diaryEntry'+(open?"":" locked")+'"><div class="cat">'+e.cat+"</div>"+
+      '<div class="ttl">'+(open?e.title:"🔒 Registro ainda não descoberto")+"</div>"+
+      "<p>"+(open?e.text:"Continue vivendo o conto — o rio ainda vai lhe contar esta parte.")+"</p></div>";
+  });
+  el("diaryList").innerHTML=html;
+}
+function diaryOpen(){return el("diaryPanel").classList.contains("open");}
+function toggleDiary(force){
+  var open=typeof force==="boolean"?force:!diaryOpen();
+  if(open&&gameMode!=="historia")return;
+  el("diaryPanel").classList.toggle("open",open);
+  story.lock=open;
+  if(open){renderDiary();el("diaryClose").focus();}
+}
+el("diaryBtn").addEventListener("click",function(){unlockAudio();toggleDiary();});
+el("diaryClose").addEventListener("click",function(){toggleDiary(false);});
+
 /* ---------- HUD da história ---------- */
 function refreshStoryHUD(){
   var q=storyQuest(),obj=storyObjective();
+  document.body.classList.toggle("ato1",gameMode==="historia"&&story.questId!=="M00");
   el("storyCap").textContent=q?(q.chapterLabel+" · "+q.title):"Modo História";
-  el("storyObjTitle").textContent=obj?obj.title:"Prólogo concluído";
+  var titleTxt=obj?obj.title:(story.questId==="M00"?"Prólogo concluído":"Ato I concluído");
+  if(obj&&obj.type==="talkCount")
+    titleTxt+=" ("+Math.min((story.flags.falados||[]).length,obj.need)+"/"+obj.need+")";
+  el("storyObjTitle").textContent=titleTxt;
   var hintTxt=obj?obj.hint:"O rio guarda o resto do conto para o próximo capítulo.";
   if(document.body.classList.contains("gamepad")){
     /* com controle, as dicas falam Xbox — nada de teclado/toque */
@@ -4753,7 +5215,15 @@ function refreshStoryHUD(){
       .replace("Toque em SALTAR (ou Espaço)","Toque no botão A")
       .replace("Shift ou TURBO ajuda","RT (turbo) ajuda")
       .replace("segure LIBERTAR (ou a tecla E)","segure o botão A")
-      .replace("segure EXAMINAR (ou a tecla E)","segure o botão A");
+      .replace("segure EXAMINAR (ou a tecla E)","segure o botão A")
+      .replace("toque em 🎩 VIRAR HOMEM (ou a tecla T)","aperte o botão Y")
+      .replace("toque em 🐬 VIRAR BOTO (ou a tecla T)","aperte o botão Y")
+      .replace("vire homem de branco (T)","vire homem de branco (botão Y)")
+      .replace("Caminhe com ▲/W","Caminhe com o analógico esquerdo")
+      .replace("Shift ou CORRER apressa","RT apressa")
+      .replace("toque em CONVERSAR (ou a tecla E)","aperte o botão A")
+      .replace("Cante (♪ ou tecla F)","Cante (botão X)")
+      .replace("segure RECUPERAR (ou a tecla E)","segure o botão A");
   }
   el("storyObjHint").textContent=hintTxt;
   el("storyProgress").textContent="fragmentos "+story.songFragments+"/6 · confiança "+story.communityTrust;
@@ -4761,16 +5231,30 @@ function refreshStoryHUD(){
 }
 function storyTargetPos(){
   var obj=storyObjective();
-  if(obj&&obj.target)return obj.target;
+  if(!obj)return null;
+  if(obj.type==="talkCount"){
+    /* aponta para o morador mais perto com quem ainda não conversou */
+    var falados=story.flags.falados||[],best=null,bestD=1e9;
+    ["rosa","benedita","firmino"].forEach(function(id){
+      if(falados.indexOf(id)>=0)return;
+      var n=festaNPC(id);if(!n)return;
+      var d=Math.hypot(n.x-player.x,n.z-player.z);
+      if(d<bestD){bestD=d;best={x:n.x,z:n.z,r:6};}
+    });
+    return best;
+  }
+  if(obj.target)return obj.target;
   return null;
 }
 function updateStoryMarker(){
   var t=storyTargetPos();
   if(!t||gameMode!=="historia"){storyMarker.visible=false;return;}
   storyMarker.visible=true;
-  storyMarker.position.set(t.x,0,t.z);
+  /* na margem o anel acompanha o relevo; na água, fica na superfície */
+  storyMarker.position.set(t.x,Math.max(0,groundHeight(t.x,t.z)+0.05),t.z);
   var obj=storyObjective();
-  var color=obj.type==="examine"?0x7df0d4:(obj.type==="free"||obj.type==="reach"&&obj.id==="seguir")?0xff9ebb:0xffd166;
+  var color=obj.type==="examine"||obj.type==="recover"||obj.type==="echo"?0x7df0d4
+    :(obj.type==="free"||obj.type==="reach"&&obj.id==="seguir")?0xff9ebb:0xffd166;
   storyMarker.userData.ring.material.color.set(color);
   storyMarker.userData.pillar.material.color.set(color);
   storyMarker.userData.orb.material.color.set(color);
@@ -4787,6 +5271,8 @@ function applyModeUI(){
     DialogueManager.clear();
     el("btnInteract").classList.remove("show");
     el("prompt").style.opacity=0;
+    document.body.classList.remove("ato1");
+    if(diaryOpen())toggleDiary(false);
   }
   refreshTransformBtn(true);
   updateHUD();
@@ -4807,6 +5293,10 @@ function enterGameCommon(){
   el("card").classList.add("hidden");
   closeMenuPanels();
   updateMenuHint();
+  if(compatGL&&!glToastDone){
+    glToastDone=true;
+    setTimeout(function(){toast("🎮 Xbox detectado — modo de compatibilidade gráfica ativo",4200);},800);
+  }
 }
 function resetStoryWorld(freed){
   youngState.freed=!!freed;youngState.angle=0;vyoungReset();
@@ -4822,68 +5312,130 @@ function resetStoryWorld(freed){
   stoneGlow=story.flags.pedraExaminada?6:0;
 }
 function vyoungReset(){youngState.vy=0;youngState.y=0.05;youngState.jumpT=0;}
+function storyResetRuntime(){
+  story.lock=false;story.cine=0;story.cinePhase=0;
+  story.cineActive=false;story.endPending=false;story.endKind="";
+  story.interactHold=0;story.interacting=false;story.talkingTo=null;
+  story.echoSung=false;story.whistleT=2.5;story.festaBeat=0;
+  clearInteractSources();
+  if(diaryOpen())toggleDiary(false);
+}
+function storyLoadData(data){
+  story.completedObjectives=(data.completedObjectives||[]).slice();
+  story.completedQuests=(data.completedQuests||[]).slice();
+  story.songFragments=data.songFragments||0;
+  story.communityTrust=data.communityTrust||0;
+  story.flags=data.flags||{};
+  story.discovered=(data.discoveredEntries||[]).slice();
+  /* missão ativa do save; saves antigos do Prólogo concluído caem no Ato I */
+  var qid=QUESTS[data.activeQuest]?data.activeQuest:null;
+  var legacyNoQuest=!qid;
+  if(!qid)qid=story.completedQuests.indexOf("M00")>=0?"M01":"M00";
+  story.questId=qid;
+  /* save sem missão ativa: o índice era do Prólogo, o Ato I começa do zero */
+  story.objectiveIndex=legacyNoQuest&&qid==="M01"?0
+    :clamp(data.objectiveIndex||0,0,QUESTS[qid].objectives.length);
+  if(story.objectiveIndex>=QUESTS[qid].objectives.length){
+    if(qid==="M00"){story.questId="M01";story.objectiveIndex=0;}
+    else if(qid==="M01"){story.questId="M02";story.objectiveIndex=0;}
+  }
+  storyApplySettings(data);
+}
+function storyPlaceAtObjective(){
+  var obj=storyObjective();
+  var sp=obj&&obj.spawn?obj.spawn:{x:2,z:140,yaw:0.05,form:"boto"};
+  player.x=sp.x;player.z=sp.z;player.yaw=sp.yaw||0;
+  player.pitch=-0.12;player.speed=0;player.vy=0;player.jumping=false;player.jumpY=0;
+  player.depth=0;player.depthM=0;player.depthVel=0;player.stayDepth=null;player.roll=0;
+  if(sp.form==="homem"){
+    player.form="homem";player.landSide=sp.x<0?-1:1;
+    player.groundY=groundHeight(player.x,player.z)+0.10;
+    player.y=player.groundY;
+  }else{
+    player.form="boto";player.y=0.72;
+  }
+  if(typeof camLookYaw!=="undefined"){camLookYaw=0;camLookPitch=0;}
+  updateFormUI();
+}
+function storyDayT(){
+  if(story.questId==="M00")return clamp(0.57+elapsed/1500,0.57,0.78);
+  /* Ato I: a noite de São João cai e fica, lua cheia sobre a festa */
+  return clamp(0.78+0.10*story.night01+elapsed/6000,0.78,0.94);
+}
 function startStory(resume){
   ensureYoungBoto();
   Narrator.preload();
   var data=resume?SaveManager.load():null;
-  if(data&&data.completedQuests.indexOf("M00")>=0&&resume){
-    /* prólogo já concluído: mostra o fim, sem prometer capítulo pronto */
-    story.questId="M00";story.objectiveIndex=QUESTS.M00.objectives.length;
-    story.completedObjectives=data.completedObjectives.slice();
-    story.completedQuests=data.completedQuests.slice();
-    story.songFragments=data.songFragments;story.communityTrust=data.communityTrust;
-    story.flags=data.flags||{};
-    gameMode="historia";
-    resetGame();gameMode="historia";
-    resetStoryWorld(true);
-    applyModeUI();refreshStoryHUD();updateStoryMarker();
-    enterGameCommon();
-    showPrologueEnd(true);
-    return;
-  }
   resetGame(); /* reaproveita o reset existente; o modo é ajustado já a seguir */
   gameMode="historia";
-  story.questId="M00";story.lock=false;story.cine=0;story.cinePhase=0;
-  story.cineActive=false;story.endPending=false;
-  story.interactHold=0;story.interacting=false;story.whistleT=2.5;story.festaBeat=0;
+  storyResetRuntime();
   if(data){
-    story.objectiveIndex=clamp(data.objectiveIndex||0,0,QUESTS.M00.objectives.length-1);
-    story.completedObjectives=data.completedObjectives.slice();
-    story.completedQuests=data.completedQuests.slice();
-    story.songFragments=data.songFragments||0;
-    story.communityTrust=data.communityTrust||0;
-    story.flags=data.flags||{};
-    storyApplySettings(data);
+    storyLoadData(data);
   }else{
-    story.objectiveIndex=0;story.completedObjectives=[];story.completedQuests=[];
-    story.songFragments=0;story.communityTrust=0;story.flags={};
+    story.questId="M00";story.objectiveIndex=0;
+    story.completedObjectives=[];story.completedQuests=[];
+    story.songFragments=0;story.communityTrust=0;story.flags={};story.discovered=[];
     SaveManager.clear();
   }
-  var obj=storyObjective();
-  var freed=story.completedObjectives.indexOf("libertar")>=0;
+  diarySyncFromProgress();
+  var freed=story.completedObjectives.indexOf("libertar")>=0||
+            story.completedQuests.indexOf("M00")>=0;
   resetStoryWorld(freed);
-  if(obj&&obj.spawn){
-    player.x=obj.spawn.x;player.z=obj.spawn.z;player.yaw=obj.spawn.yaw||0;
-  }
-  player.pitch=-0.12;player.speed=0;player.depthM=0;player.depth=0;player.y=0.72;
-  if(typeof camLookYaw!=="undefined"){camLookYaw=0;camLookPitch=0;}
-  elapsed=0;timeLeft=360;dayT=0.57;
+  storyPlaceAtObjective();
+  elapsed=0;timeLeft=360;
+  story.night01=story.questId==="M00"?0:1;
+  dayT=storyDayT();
   applyModeUI();refreshStoryHUD();updateStoryMarker();
   enterGameCommon();
-  storyCheckpoint();
   DialogueManager.clear();
-  if(data){
-    DialogueManager.say([
-      {who:"O rio",text:"Você volta ao entardecer, onde o chamado parou…",dur:4.2,audio:"prologo-01-volta-ao-entardecer.mp3"}
-    ]);
-    toast("✓ Prólogo retomado",2400);
-  }else{
+  if(data&&story.completedQuests.indexOf("M02")>=0){
+    storyCheckpoint();
+    showAto1End(true);
+    return;
+  }
+  storyCheckpoint();
+  if(!data){
     DialogueManager.say([
       {who:"Narração",text:"Ao entardecer, sons de festa chegam da margem. É véspera de São João na vila ribeirinha.",dur:8.2,audio:"prologo-02-festa-sao-joao.mp3"},
       {who:"Narração",text:"Você é o boto. Antes de a noite cair, o rio quer lhe ensinar — e depois, lhe pedir — alguma coisa.",dur:9.3,audio:"prologo-03-voce-e-o-boto.mp3"}
     ]);
     toast("🌇 Prólogo — O chamado do rio",2600);
+  }else if(story.questId==="M00"){
+    DialogueManager.say([
+      {who:"O rio",text:"Você volta ao entardecer, onde o chamado parou…",dur:4.2,audio:"prologo-01-volta-ao-entardecer.mp3"}
+    ]);
+    toast("✓ Prólogo retomado",2400);
+  }else if(story.questId==="M01"&&story.objectiveIndex===0&&!story.flags.ato1Comecou){
+    story.flags.ato1Comecou=true;storyCheckpoint();
+    DialogueManager.say([
+      {who:"Narração",text:"Na noite seguinte, a vila acendeu a fogueira. E o rio, que nunca esquece um chamado, empurrou você para a margem.",dur:8.5,audio:"ato1-01-noite-seguinte.mp3"}
+    ]);
+    toast("🌕 Ato I — O desconhecido da festa",3000);
+  }else{
+    toast("✓ Ato I retomado — "+storyQuest().title,2800);
   }
+  whistleSong();
+}
+/* continuidade direta: do cartão de fim do Prólogo para a noite da festa */
+function startAto1(){
+  ensureYoungBoto();
+  Narrator.preload();
+  if(story.completedQuests.indexOf("M00")<0)story.completedQuests.push("M00");
+  story.questId="M01";story.objectiveIndex=0;
+  storyResetRuntime();
+  story.night01=0;elapsed=0;
+  diarySyncFromProgress();
+  resetStoryWorld(true);
+  storyPlaceAtObjective();
+  applyModeUI();refreshStoryHUD();updateStoryMarker();
+  enterGameCommon();
+  DialogueManager.clear();
+  story.flags.ato1Comecou=true;
+  storyCheckpoint();
+  DialogueManager.say([
+    {who:"Narração",text:"Na noite seguinte, a vila acendeu a fogueira. E o rio, que nunca esquece um chamado, empurrou você para a margem.",dur:8.5,audio:"ato1-01-noite-seguinte.mp3"}
+  ]);
+  toast("🌕 Ato I — O desconhecido da festa",3000);
   whistleSong();
 }
 function completeObjective(){
@@ -4893,10 +5445,26 @@ function completeObjective(){
   story.objectiveIndex++;
   story.interactHold=0;clearInteractSources();
   el("btnInteract").classList.remove("show");
-  storyCheckpoint();
-  refreshStoryHUD();updateStoryMarker();
   var next=storyObjective();
-  if(next)toast("✓ "+obj.title,2200);
+  if(next){
+    storyCheckpoint();refreshStoryHUD();updateStoryMarker();
+    toast("✓ "+obj.title,2200);
+    return;
+  }
+  /* fim da missão: registra e encadeia o próximo capítulo */
+  var qid=story.questId;
+  if(story.completedQuests.indexOf(qid)<0)story.completedQuests.push(qid);
+  if(qid==="M01"){
+    story.questId="M02";story.objectiveIndex=0;
+    storyCheckpoint();refreshStoryHUD();updateStoryMarker();
+    toast("✓ M01 concluída — nova missão: A cantiga esquecida",3400);
+  }else if(qid==="M02"){
+    story.endPending=true;story.endKind="ato1";
+    storyCheckpoint();refreshStoryHUD();updateStoryMarker();
+  }else{
+    /* M00: finishExamining conduz a narração final e o cartão do Prólogo */
+    storyCheckpoint();refreshStoryHUD();updateStoryMarker();
+  }
 }
 function storyOnAction(type){
   if(gameMode!=="historia"||state!=="playing"||story.lock)return;
@@ -4908,6 +5476,26 @@ function storyOnAction(type){
   }else if(obj.type==="jump"&&type==="jump"){
     DialogueManager.say([{who:"Narração",text:"Um salto inteiro fora d'água. Da festa, alguém ri e aplaude sem saber por quê.",dur:6.9,audio:"prologo-05-salto-fora-dagua.mp3"}]);
     completeObjective();
+  }else if(obj.type==="transform"&&type==="transform"&&player.form===obj.form){
+    if(obj.id==="virar-homem"){
+      DialogueManager.say([{who:"Narração",text:"Pés na terra, terno branco, cartola firme. Na festa, ninguém pergunta de onde veio o desconhecido — ainda.",dur:8.2,audio:"ato1-02-homem-de-branco.mp3"}]);
+      diaryUnlock("vila");
+    }
+    completeObjective();
+  }else if(type==="sing"&&(obj.type==="echo"||obj.type==="recover")){
+    /* pista de canto/eco: a prata responde, mais forte quanto mais perto */
+    var d=Math.hypot(STORY_POS.medalhao.x-player.x,STORY_POS.medalhao.z-player.z);
+    sonarRing(STORY_POS.medalhao.x,STORY_POS.medalhao.z,0x7df0d4);
+    burstNotes(STORY_POS.medalhao.x,1.2,STORY_POS.medalhao.z,10);
+    tone(1568,2093,0.5,"sine",clamp(0.34-d/160,0.06,0.32),0.55);
+    tone(2093,1568,0.45,"sine",clamp(0.28-d/180,0.05,0.26),1.0);
+    if(!story.echoSung){
+      story.echoSung=true;
+      DialogueManager.say([{who:"Narração",text:"Seu canto bate no fundo e volta diferente. Alguma coisa de prata está respondendo.",dur:7.4,audio:"ato1-06-eco-de-prata.mp3"}]);
+    }else{
+      toast(d<14?"♪ O eco volta forte — está bem aqui embaixo!":
+            d<32?"♪ O eco responde perto daqui…":"♪ O eco volta fraquinho, de longe…",2600);
+    }
   }
 }
 /* interação contextual: segurar botão/tecla E com progresso visível.
@@ -4925,17 +5513,33 @@ function refreshInteract(){
 }
 function storyInteractObjective(){
   if(gameMode!=="historia"||state!=="playing"||story.lock)return null;
+  if(DialogueManager.busy()||story.talkingTo)return null;
   var obj=storyObjective();
-  if(!obj||(obj.type!=="free"&&obj.type!=="examine"))return null;
+  if(!obj)return null;
+  if(["free","examine","recover","talk","talkCount"].indexOf(obj.type)<0)return null;
   return obj;
+}
+function storyInteractTarget(obj){
+  var t=storyTargetPos();
+  if(!t)return null;
+  return {x:t.x,z:t.z,r:t.r||6};
 }
 function storyInteractReady(){
   var obj=storyInteractObjective();
   if(!obj)return null;
-  var d=Math.hypot(obj.target.x-player.x,obj.target.z-player.z);
-  return d<=obj.target.r?obj:null;
+  var t=storyInteractTarget(obj);
+  if(!t)return null;
+  if((obj.type==="talk"||obj.type==="talkCount")&&player.form!=="homem")return null;
+  var d=Math.hypot(t.x-player.x,t.z-player.z);
+  return d<=t.r?obj:null;
 }
 function storyInteractDown(src){
+  var obj=storyInteractReady();
+  if(obj&&(obj.type==="talk"||obj.type==="talkCount")){
+    /* conversa é toque único: abre o diálogo com escolhas */
+    startTalk(obj);
+    return;
+  }
   interactSources[src||"key"]=true;
   refreshInteract();
 }
@@ -4958,6 +5562,131 @@ el("btnInteract").addEventListener("pointerdown",function(e){
     storyInteractUp("ptr:"+e.pointerId);
   });
 });
+
+/* ---------- diálogos do Ato I: moradores com agência, escolhas simples ----------
+   Falas de NPC são texto com legenda pequena; a narração gravada fica
+   para os momentos de conto. Cada conversa só conta quando termina. */
+var NPC_TALK={
+  rosa:{prompt:"Boa noite, desconhecido! Chegou bem na hora da quadrilha. O senhor dança ou só olha de longe, que nem boto curioso?",
+    options:[
+      {label:"“Dançar, se a senhora ensinar.”",lines:[
+        {who:"Rosa",text:"Então presta atenção no compasso, que amanhã tem apresentação e eu não aceito par desengonçado. Rosa, ao seu dispor!",dur:5.2}]},
+      {label:"“Vim ouvir a música da vila.”",lines:[
+        {who:"Rosa",text:"Ouvir é bom, mas festa boa se faz com o pé no chão. Sou Rosa — guardo o ritmo dessa vila, e um pedaço de uma cantiga antiga.",dur:5.6}]}
+    ]},
+  benedita:{prompt:"O senhor também ouviu? Um assobio fino, vindo da mata alagada, sempre depois que a zabumba para. Ninguém acredita em mim.",
+    options:[
+      {label:"“Eu acredito. O rio assobia.”",lines:[
+        {who:"Benedita",text:"Então o senhor escuta como eu. Benedita. Quando a festa acalmar, vou seguir esse assobio — e talvez precise de companhia que conheça a água.",dur:5.8}]},
+      {label:"“Pode ser só o vento nas folhas.”",lines:[
+        {who:"Benedita",text:"Vento não responde em três notas, moço. Mas obrigada por parar para ouvir — a maioria nem para. Sou Benedita.",dur:5.2}]}
+    ]},
+  firmino:{prompt:"Terno branco, cartola, chegando do rio a esta hora… O senhor não é daqui, é? Sou Firmino, pescador. Conheço cada canoa desta margem.",
+    options:[
+      {label:"“Vim para a festa, Seu Firmino.”",lines:[
+        {who:"Seu Firmino",text:"Festa é para todos. Só não mexa nas redes de ninguém, que rede custa caro — e ultimamente os peixes andam sumindo, ninguém sabe por quê.",dur:5.8}]},
+      {label:"“O rio está pedindo ajuda?”",lines:[
+        {who:"Seu Firmino",text:"…O senhor fala que nem a Dona Alzira. Peixe sumindo, boto preso em rede abandonada. Se veio ajudar, a vila agradece. Se veio encantar alguém, eu estou de olho.",dur:6.2}]}
+    ]}
+};
+function talkDone(npcId){
+  story.talkingTo=null;
+  var obj=storyObjective();
+  if(!obj||obj.type!=="talkCount")return;
+  if(!story.flags.falados)story.flags.falados=[];
+  if(story.flags.falados.indexOf(npcId)<0)story.flags.falados.push(npcId);
+  storyCheckpoint();refreshStoryHUD();updateStoryMarker();
+  if(story.flags.falados.length>=obj.need){
+    story.communityTrust+=1;
+    toast("🤝 A vila começa a confiar no desconhecido (+1 confiança)",3200);
+    completeObjective();
+  }else{
+    toast("✓ Conversa registrada — ouça mais um morador",2800);
+  }
+}
+function startTalk(obj){
+  if(obj.type==="talkCount"){
+    var t=storyTargetPos();
+    var npc=null;
+    ["rosa","benedita","firmino"].forEach(function(id){
+      var n=festaNPC(id);
+      if(n&&t&&Math.abs(n.x-t.x)<0.1&&Math.abs(n.z-t.z)<0.1)npc=n;
+    });
+    if(!npc)return;
+    var talk=NPC_TALK[npc.id];
+    story.talkingTo=npc.id;
+    DialogueManager.choice(npc.name,talk.prompt,talk.options.map(function(opt){
+      return {label:opt.label,lines:opt.lines,
+              onDone:function(){talkDone(npc.id);}};
+    }));
+    return;
+  }
+  if(obj.npc!=="alzira")return;
+  story.talkingTo="alzira";
+  if(obj.id==="alzira")talkAlziraIntro();
+  else if(obj.id==="pedido-alzira")talkAlziraPedido();
+  else if(obj.id==="entregar-medalhao")talkAlziraEntrega();
+  else story.talkingTo=null;
+}
+function talkAlziraIntro(){
+  DialogueManager.say([
+    {who:"Narração",text:"Dona Alzira olha para a cartola, depois para o rio. Ela sabe. Sempre soube.",dur:7.0,audio:"ato1-03-alzira-sabe.mp3"}
+  ]);
+  var fim=function(){
+    story.talkingTo=null;
+    story.flags.conheceuAlzira=true;
+    diaryUnlock("vila",true);diaryUnlock("alzira");
+    completeObjective();
+  };
+  DialogueManager.choice("Dona Alzira",
+    "Então é você. O rio andou assobiando seu nome a semana inteira, rapaz. Sabe por que a pedra acendeu para você?",[
+    {label:"“A pedra falou de seis vozes.”",onDone:fim,lines:[
+      {who:"Dona Alzira",text:"Seis mulheres desta vila guardam, cada uma, um pedaço de uma cantiga antiga. Juntas, elas lembram ao rio quem ele é.",dur:5.8},
+      {who:"Dona Alzira",text:"Eu guardo o primeiro pedaço. Mas fragmento não se entrega a desconhecido: se entrega a quem ajuda.",dur:5.2},
+      {who:"Narração",text:"Seis mulheres guardam, cada uma, um pedaço da cantiga. Sem ela, o rio perde a memória — e o encanto, a força.",dur:8.6,audio:"ato1-04-seis-vozes.mp3"}]},
+    {label:"“Vim só para a festa, Dona Alzira.”",onDone:fim,lines:[
+      {who:"Dona Alzira",text:"Festa também é verdade — metade dela. A outra metade está na cartola que o senhor não tira nem para cumprimentar.",dur:5.6},
+      {who:"Dona Alzira",text:"Seis mulheres guardam os pedaços de uma cantiga antiga. O primeiro é meu — e fragmento se entrega a quem ajuda, não a quem só passa.",dur:6.0},
+      {who:"Narração",text:"Seis mulheres guardam, cada uma, um pedaço da cantiga. Sem ela, o rio perde a memória — e o encanto, a força.",dur:8.6,audio:"ato1-04-seis-vozes.mp3"}]}
+  ]);
+}
+function talkAlziraPedido(){
+  var fim=function(){story.talkingTo=null;completeObjective();};
+  DialogueManager.choice("Dona Alzira",
+    "Meu medalhão de prata, com a vitória-régia que meu pai gravou, caiu do trapiche na cheia passada. Está no fundo, rio abaixo da festa. Quem conhece as duas águas pode trazê-lo — o senhor conhece, não conhece?",[
+    {label:"“Trago de volta, Dona Alzira.”",onDone:fim,lines:[
+      {who:"Dona Alzira",text:"Então ouça: cante sobre a água e escute o eco. Prata responde diferente de pedra.",dur:5.2},
+      {who:"Narração",text:"O medalhão da família dorme no fundo do rio, perto do trapiche. Só quem conhece as duas águas pode trazê-lo de volta.",dur:8.8,audio:"ato1-05-medalhao-no-fundo.mp3"}]},
+    {label:"“Por que eu, e não um pescador?”",onDone:fim,lines:[
+      {who:"Dona Alzira",text:"Porque rede arrasta e machuca. O senhor pode ir até lá, pegar com cuidado e voltar. É assim que se ajuda este rio.",dur:5.8},
+      {who:"Narração",text:"O medalhão da família dorme no fundo do rio, perto do trapiche. Só quem conhece as duas águas pode trazê-lo de volta.",dur:8.8,audio:"ato1-05-medalhao-no-fundo.mp3"}]}
+  ]);
+}
+function talkAlziraEntrega(){
+  var fim=function(){
+    story.talkingTo=null;
+    story.songFragments=Math.max(story.songFragments,1);
+    story.communityTrust+=2;
+    diaryUnlock("fragmento1",true);
+    burstNotes(STORY_POS.alzira.x,groundHeight(STORY_POS.alzira.x,STORY_POS.alzira.z)+2.2,STORY_POS.alzira.z,18);
+    burstHearts(STORY_POS.alzira.x,groundHeight(STORY_POS.alzira.x,STORY_POS.alzira.z)+1.9,STORY_POS.alzira.z,16);
+    successMelody();
+    toast("✦ Fragmento 1 da cantiga recuperado · +2 confiança",3800);
+    completeObjective();
+    DialogueManager.say([
+      {who:"Narração",text:"Uma voz de seis. Na próxima noite de festa, Joana vai precisar de ajuda — e o rio já está chamando de novo.",dur:8.4,audio:"ato1-08-uma-voz-de-seis.mp3"}
+    ]);
+  };
+  DialogueManager.choice("Dona Alzira",
+    "O medalhão… Ainda brilha. Meu pai dizia que a vitória-régia só abre para quem o rio reconhece.",[
+    {label:"“Ele respondeu ao meu canto.”",onDone:fim,lines:[
+      {who:"Dona Alzira",text:"Então escute o primeiro verso, e guarde bem: ♪ Dorme, rio, dorme manso, guarda o nome de quem volta… ♪",dur:6.4},
+      {who:"Narração",text:"O primeiro fragmento volta para a vila nas mãos de Dona Alzira. E a cantiga, baixinho, começa a lembrar de si mesma.",dur:8.8,audio:"ato1-07-primeiro-fragmento.mp3"}]},
+    {label:"“A senhora sabia que eu conseguiria.”",onDone:fim,lines:[
+      {who:"Dona Alzira",text:"Sabia que o rio tinha escolhido. Faltava o senhor escolher ajudar — e escolheu. ♪ Dorme, rio, dorme manso, guarda o nome de quem volta… ♪",dur:7.0},
+      {who:"Narração",text:"O primeiro fragmento volta para a vila nas mãos de Dona Alzira. E a cantiga, baixinho, começa a lembrar de si mesma.",dur:8.8,audio:"ato1-07-primeiro-fragmento.mp3"}]}
+  ]);
+}
 function finishFreeing(){
   youngState.freed=true;
   story.flags.jovemLibertado=true;
@@ -4971,6 +5700,18 @@ function finishFreeing(){
   DialogueManager.clear();
   DialogueManager.say([
     {who:"Narração",text:"A rede cede. O boto jovem gira uma vez, incrédulo — e então assobia.",dur:7.2,audio:"prologo-06-rede-cede.mp3"}
+  ]);
+  completeObjective();
+}
+function finishRecovering(){
+  story.flags.medalhaoRecuperado=true;
+  medalhao.visible=false;
+  burstSplash(STORY_POS.medalhao.x,STORY_POS.medalhao.z,1.0,36);
+  burstNotes(player.x,1.4,player.z,16);
+  sonarRing(player.x,player.z,0x7df0d4);
+  tone(880,1320,0.6,"sine",0.2);tone(1320,1760,0.7,"sine",0.16,0.3);
+  DialogueManager.say([
+    {who:"O rio",text:"O medalhão sobe com você, pesado de memória. Na festa, Dona Alzira espera — e o primeiro verso da cantiga também.",dur:6.4}
   ]);
   completeObjective();
 }
@@ -4999,10 +5740,11 @@ function finishExamining(){
      onPick:function(){story.flags.olharFinal="festa";storyCheckpoint();}}
   ],"prologo-08-chamado-nao-termina.mp3");
   /* quando os diálogos acabarem, o cartão de fim do Prólogo aparece */
-  story.endPending=true;
+  story.endPending=true;story.endKind="prologo";
 }
 function showPrologueEnd(alreadyDone){
   if(story.completedQuests.indexOf("M00")<0)story.completedQuests.push("M00");
+  diaryUnlock("pedra",true);
   storyCheckpoint();
   state="storyEnd";
   story.lock=false;
@@ -5012,9 +5754,35 @@ function showPrologueEnd(alreadyDone){
   el("cardText").innerHTML=
     "O boto jovem está livre, e a pedra das <b>seis marcas</b> acendeu para você. "+
     "Na margem, a festa de São João já começou a esquentar — e a cantiga esquecida espera pelas <b>seis vozes do rio</b>.<br><br>"+
-    "<b>Continua no próximo capítulo</b> (Ato I — a festa e Dona Alzira), que ainda será desenvolvido e testado com você, etapa por etapa. "+
+    "<b>Continua no Ato I</b>: na noite seguinte, o desconhecido de terno e cartola brancos entra na festa e encontra <b>Dona Alzira</b>. "+
     "Seu progresso ficou salvo neste navegador."+(alreadyDone?"":"<br><br>✓ Checkpoint salvo.");
   el("startBtn").textContent="Continuar no Modo Livre";
+  el("cardNextBtn").textContent="🌕 Continuar para o Ato I";
+  el("cardNextBtn").classList.remove("hidden");
+  el("cardRestartBtn").textContent="Recomeçar o Prólogo";
+  el("cardRestartBtn").classList.remove("hidden");
+  el("cardMenuBtn").classList.remove("hidden");
+  el("card").classList.remove("hidden");
+  successMelody();
+}
+function showAto1End(alreadyDone){
+  if(story.completedQuests.indexOf("M02")<0)story.completedQuests.push("M02");
+  diarySyncFromProgress();
+  storyCheckpoint();
+  state="storyEnd";
+  story.lock=false;
+  document.body.classList.remove("playing");
+  el("btnInteract").classList.remove("show");
+  el("cardTitle").textContent="Fim do Ato I — por enquanto";
+  el("cardText").innerHTML=
+    "O desconhecido entrou na festa, ouviu a vila e devolveu o <b>medalhão</b> a Dona Alzira. "+
+    "A cantiga lembrou do primeiro verso: <b>fragmentos "+story.songFragments+"/6</b> · <b>confiança "+story.communityTrust+"</b>. "+
+    "Os registros ficaram no <b>📖 Diário das Lendas</b>.<br><br>"+
+    "<b>Continua no próximo capítulo</b> (M03 — o colar perdido de Joana), que ainda será desenvolvido e testado com você, etapa por etapa. "+
+    "Seu progresso ficou salvo neste navegador."+(alreadyDone?"":"<br><br>✓ Checkpoint salvo.");
+  el("startBtn").textContent="Continuar no Modo Livre";
+  el("cardNextBtn").classList.add("hidden");
+  el("cardRestartBtn").textContent="Recomeçar a história";
   el("cardRestartBtn").classList.remove("hidden");
   el("cardMenuBtn").classList.remove("hidden");
   el("card").classList.remove("hidden");
@@ -5030,9 +5798,11 @@ function updateStory(dt){
   DialogueManager.update(dt);
   if(story.endPending&&!DialogueManager.busy()){
     story.endPending=false;
-    showPrologueEnd(false);
+    if(story.endKind==="ato1")showAto1End(false);
+    else showPrologueEnd(false);
     return;
   }
+  if(story.questId!=="M00")story.night01=clamp(story.night01+dt/18,0,1);
   /* festa ao longe: zabumba e triângulo suaves, mais altos perto da margem */
   if(state==="playing"&&AC&&AC.state==="running"&&!muted){
     story.festaBeat-=dt;
@@ -5043,7 +5813,13 @@ function updateStory(dt){
       if(fv>0.04){
         tone(96,54,0.22,"sine",0.20*fv);
         tone(5200,5200,0.05,"square",0.035*fv,0.26);
-        if(Math.random()<0.4)tone(1568,1568,0.16,"triangle",0.045*fv,0.13);
+        if(story.questId!=="M00"&&fd<90){
+          /* sanfona da festa ao longe: frase junina simples, em loop */
+          var notas=[659,784,880,784,659,587,659,523];
+          story.festaNota=((story.festaNota||0)+1)%notas.length;
+          tone(notas[story.festaNota],notas[story.festaNota],0.24,"triangle",0.055*fv,0.10);
+          if(story.festaNota%2===0)tone(262,262,0.3,"triangle",0.04*fv,0.02);
+        }else if(Math.random()<0.4)tone(1568,1568,0.16,"triangle",0.045*fv,0.13);
       }
     }
   }
@@ -5063,6 +5839,7 @@ function updateStory(dt){
     u.armL.rotation.z=0.5;u.armR.rotation.z=-0.5;
   });
   updateYoungBoto(dt);
+  updateFestaNPCs(dt);
   /* marcador pulsante */
   if(storyMarker.visible){
     var pulse=1+Math.sin(perf*2.8)*0.07;
@@ -5119,8 +5896,26 @@ function updateStory(dt){
   el("storyForm").textContent=player.form==="homem"?"🎩 homem de branco":"🐬 boto";
 
   /* verificações por tipo de objetivo */
-  if(obj.type==="reach"&&t){
-    if(Math.hypot(t.x-player.x,t.z-player.z)<=t.r){
+  medalhao.visible=story.questId==="M02"&&(obj.id==="localizar-medalhao"||obj.id==="recuperar-medalhao");
+  if(obj.type==="transform"){
+    if(player.form===obj.form){storyOnAction("transform");return;}
+  }else if(obj.type==="echo"&&t){
+    var ed=Math.hypot(t.x-player.x,t.z-player.z);
+    if(ed<=t.r&&player.depthM>=0.75){
+      burstNotes(t.x,0.8,t.z,14);
+      sonarRing(t.x,t.z,0x7df0d4);
+      completeObjective();return;
+    }
+    if(ed<=t.r&&player.depthM<0.75){
+      story.echoHintT=(story.echoHintT||0)-dt;
+      if(story.echoHintT<=0){
+        story.echoHintT=4;
+        toast("O brilho está embaixo — mergulhe (▼ ou C) até perto do fundo",3000);
+      }
+    }
+  }else if(obj.type==="reach"&&t){
+    if(Math.hypot(t.x-player.x,t.z-player.z)<=t.r&&(!obj.form||player.form===obj.form)){
+      if(obj.id==="entrar-festa")diaryUnlock("vila");
       if(obj.id==="nadar"){
         DialogueManager.say([{who:"Narração",text:"Isso. O rio é sua casa: virar, acelerar, olhar — tudo no corpo.",dur:6.4,audio:"prologo-15-rio-sua-casa.mp3"}]);
       }else if(obj.id==="seguir"){
@@ -5155,35 +5950,58 @@ function updateStory(dt){
       completeObjective();return;
     }
   }
-  /* interação segurada (libertar / examinar) */
+  /* interação contextual: segurar (libertar/examinar/recuperar) ou
+     toque único para conversar, sempre por proximidade */
   var iObj=storyInteractObjective();
   var btn=el("btnInteract");
   if(iObj){
-    var iDist=Math.hypot(iObj.target.x-player.x,iObj.target.z-player.z);
-    var need=iObj.type==="free"?2.2:1.6;
-    if(iDist<=iObj.target.r+8){
+    var iT=storyInteractTarget(iObj);
+    var iDist=iT?Math.hypot(iT.x-player.x,iT.z-player.z):999;
+    var iR=iT?iT.r:6;
+    var instant=iObj.type==="talk"||iObj.type==="talkCount";
+    var need=iObj.type==="free"?2.2:iObj.type==="recover"?2.4:1.6;
+    var showR=instant?iR+3.5:iR+8;
+    if(iDist<=showR){
       btn.classList.add("show");
-      el("interactLabel").textContent=iObj.type==="free"?"🕸 LIBERTAR O BOTO JOVEM":"✦ EXAMINAR A PEDRA";
-      el("interactHint").textContent=iDist<=iObj.target.r
-        ?(document.body.classList.contains("gamepad")
-          ?"segure A — pode guiar ao mesmo tempo"
-          :"segure — pode guiar ao mesmo tempo")
-        :"chegue mais perto — a barra pausa, não zera";
-      if(story.interacting&&iDist<=iObj.target.r){
-        story.interactHold+=dt;
-        if(iObj.type==="free"&&Math.random()<0.35)
-          burstSplash(STORY_POS.jovem.x+rr(-1,1),STORY_POS.jovem.z+rr(-1,1),0.6,6);
-        if(story.interactHold>=need){
-          clearInteractSources();story.interactHold=0;
-          btn.classList.remove("show");
-          if(iObj.type==="free")finishFreeing();else finishExamining();
-          return;
+      var gp=document.body.classList.contains("gamepad");
+      if(instant){
+        var who=iObj.type==="talk"?"Dona Alzira":(function(){
+          var n=null;["rosa","benedita","firmino"].forEach(function(id){
+            var c=festaNPC(id);
+            if(c&&iT&&Math.abs(c.x-iT.x)<0.1&&Math.abs(c.z-iT.z)<0.1)n=c;
+          });return n?n.name:"morador";})();
+        el("interactLabel").textContent="💬 CONVERSAR COM "+who.toUpperCase();
+        el("interactHint").textContent=player.form!=="homem"
+          ?"entre na festa como homem de branco"
+          :iDist<=iR?(gp?"aperte A":"toque ou aperte E"):"chegue mais perto";
+        el("interactBar").style.width="0%";
+      }else{
+        el("interactLabel").textContent=iObj.type==="free"?"🕸 LIBERTAR O BOTO JOVEM"
+          :iObj.type==="recover"?"✦ RECUPERAR O MEDALHÃO":"✦ EXAMINAR A PEDRA";
+        var deepEnough=iObj.type!=="recover"||player.depthM>=0.5;
+        el("interactHint").textContent=iDist>iR
+          ?"chegue mais perto — a barra pausa, não zera"
+          :!deepEnough?"mergulhe mais um pouco, até perto do brilho"
+          :(gp?"segure A — pode guiar ao mesmo tempo":"segure — pode guiar ao mesmo tempo");
+        if(story.interacting&&iDist<=iR&&deepEnough){
+          story.interactHold+=dt;
+          if(iObj.type==="free"&&Math.random()<0.35)
+            burstSplash(STORY_POS.jovem.x+rr(-1,1),STORY_POS.jovem.z+rr(-1,1),0.6,6);
+          if(iObj.type==="recover"&&Math.random()<0.4)
+            burstNotes(STORY_POS.medalhao.x,0.4,STORY_POS.medalhao.z,3);
+          if(story.interactHold>=need){
+            clearInteractSources();story.interactHold=0;
+            btn.classList.remove("show");
+            if(iObj.type==="free")finishFreeing();
+            else if(iObj.type==="recover")finishRecovering();
+            else finishExamining();
+            return;
+          }
         }
+        /* fora do raio ou soltando: o progresso pausa, nunca zera */
+        el("interactBar").style.width=clamp(story.interactHold/need*100,0,100)+"%";
+        if(iObj.type==="examine")stoneExamine01=clamp(story.interactHold/need,0,1);
       }
-      /* fora do raio ou soltando: o progresso pausa, nunca zera */
-      el("interactBar").style.width=clamp(story.interactHold/need*100,0,100)+"%";
-      /* as marcas da pedra acendem uma a uma conforme a barra enche */
-      if(iObj.type==="examine")stoneExamine01=clamp(story.interactHold/need,0,1);
     }else{
       btn.classList.remove("show");
     }
@@ -5283,21 +6101,29 @@ function updateYoungBoto(dt){
 function refreshModePanel(){
   var data=SaveManager.load();
   var cont=el("modeContinuar"),info=el("storySaveInfo");
+  el("modeRecomecar").textContent="Recomeçar a história";
   if(!data){
     cont.disabled=true;
-    cont.textContent="Continuar o Prólogo";
+    cont.textContent="Continuar a história";
     info.textContent="Nenhum progresso salvo ainda — o Prólogo leva poucos minutos e salva a cada objetivo.";
-  }else if(data.completedQuests.indexOf("M00")>=0){
-    cont.disabled=false;
-    cont.textContent="Ver o fim do Prólogo";
-    info.textContent="✓ Prólogo concluído e salvo. O Ato I continua no próximo capítulo, ainda em desenvolvimento.";
-  }else{
-    var obj=QUESTS.M00.objectives[clamp(data.objectiveIndex||0,0,QUESTS.M00.objectives.length-1)];
-    cont.disabled=false;
-    cont.textContent="Continuar o Prólogo";
-    info.textContent="Progresso salvo: objetivo "+((data.objectiveIndex||0)+1)+" de "+QUESTS.M00.objectives.length+
-      " — “"+(obj?obj.title:"")+"”. Fragmentos "+(data.songFragments||0)+"/6 · confiança "+(data.communityTrust||0)+".";
+    return;
   }
+  cont.disabled=false;
+  if(data.completedQuests.indexOf("M02")>=0){
+    cont.textContent="Ver o fim do Ato I";
+    info.textContent="✓ Ato I concluído e salvo — fragmentos "+(data.songFragments||0)+
+      "/6 · confiança "+(data.communityTrust||0)+". Continua no próximo capítulo (M03).";
+    return;
+  }
+  var qid=QUESTS[data.activeQuest]?data.activeQuest:
+    (data.completedQuests.indexOf("M00")>=0?"M01":"M00");
+  var q=QUESTS[qid];
+  var oi=clamp(data.objectiveIndex||0,0,q.objectives.length-1);
+  var obj=q.objectives[oi];
+  cont.textContent=qid==="M00"?"Continuar o Prólogo":"Continuar o Ato I";
+  info.textContent="Progresso salvo: "+q.chapterLabel+" · "+q.title+" — objetivo "+(oi+1)+
+    " de "+q.objectives.length+" “"+(obj?obj.title:"")+"”. Fragmentos "+
+    (data.songFragments||0)+"/6 · confiança "+(data.communityTrust||0)+".";
 }
 function openModePanel(){
   refreshModePanel();
@@ -5306,15 +6132,16 @@ function openModePanel(){
 el("modeLivre").addEventListener("click",function(){startGame();});
 el("modeHistoria").addEventListener("click",function(){
   var data=SaveManager.load();
-  if(data&&data.completedQuests.indexOf("M00")<0&&(data.objectiveIndex||0)>0)startStory(true);
+  if(data)startStory(true);
   else startStory(false);
 });
 el("modeContinuar").addEventListener("click",function(){startStory(true);});
 el("modeRecomecar").addEventListener("click",function(){startStory(false);});
 el("cardRestartBtn").addEventListener("click",function(){startStory(false);});
+el("cardNextBtn").addEventListener("click",function(){unlockAudio();startAto1();});
 el("storyMenuBtn").addEventListener("click",function(){
   storyCheckpoint();
-  toast("Progresso do Prólogo salvo.",2600);
+  toast("Progresso da história salvo.",2600);
   backToMenu();
 });
 
@@ -5350,7 +6177,7 @@ function updateFormUI(){
 }
 function doTransform(){
   if(state!=="playing")return;
-  if(gameMode==="historia"){
+  if(gameMode==="historia"&&story.questId==="M00"){
     toast("Ainda não é hora de sair da água. A forma humana vem com a festa de São João…",3200);
     return;
   }
@@ -5376,7 +6203,9 @@ function doTransform(){
     burstNotes(player.x,player.y+1.9,player.z,12);
     sonarRing(side*40,player.z,0xffb7c9);
     transformSound(true);
-    toast("🎩 Você saiu da água: homem de terno e cartola brancos! Caminhe com ▲/W e corra com CORRER/Shift. Cuidado: pescadores atiram em terra!",4200);
+    toast(gameMode==="historia"
+      ?"🎩 Homem de terno e cartola brancos! Caminhe com ▲/W e corra com CORRER/Shift."
+      :"🎩 Você saiu da água: homem de terno e cartola brancos! Caminhe com ▲/W e corra com CORRER/Shift. Cuidado: pescadores atiram em terra!",4200);
   }else{
     player.form="boto";
     player.x=side*33.5;player.y=0.72;player.speed=3.2;player.vy=0;player.jumping=false;player.jumpY=0;
@@ -5388,9 +6217,12 @@ function doTransform(){
     sonarRing(player.x,player.z,0x9fe8ff);
     transformSound(false);
     splashSound(0.9);
-    toast("🐬 Boto de novo! Nade, cante e salte para cumprir a lenda.",3200);
+    toast(gameMode==="historia"
+      ?"🐬 Boto de novo! O rio reconhece você."
+      :"🐬 Boto de novo! Nade, cante e salte para cumprir a lenda.",3200);
   }
   updateFormUI();
+  if(gameMode==="historia")storyOnAction("transform");
 }
 function doSing(){
   if(state!=="playing"||singCd>0)return;
@@ -5529,9 +6361,14 @@ window.addEventListener("keydown",function(e){
   if(e.code==="Space"){e.preventDefault();if(!e.repeat)doJump();}
   if(e.code==="KeyF"&&!e.repeat)doSing();
   if(e.code==="KeyT"&&!e.repeat)doTransform();
+  if(e.code==="KeyL"&&!e.repeat&&gameMode==="historia"&&state==="playing")toggleDiary();
+  if(e.code==="Escape"&&diaryOpen())toggleDiary(false);
   if(e.code==="KeyC"&&!e.repeat)pressStart("dive");
   if(e.code==="KeyE"&&!e.repeat){
-    if(storyInteractObjective())storyInteractDown("key");else pressStart("up");
+    var io=storyInteractObjective();
+    if(io&&((io.type!=="talk"&&io.type!=="talkCount")||storyInteractReady()))
+      storyInteractDown("key");
+    else pressStart("up");
   }
   if((e.code==="Digit1"||e.code==="Digit2")&&!e.repeat&&DialogueManager.current&&DialogueManager.current.choices){
     var chBtn=el("subChoices").children[e.code==="Digit1"?0:1];
@@ -5569,6 +6406,7 @@ function startGame(){
   resetGame();
   applyModeUI();
   el("cardRestartBtn").classList.add("hidden");
+  el("cardNextBtn").classList.add("hidden");
   enterGameCommon();
   toast("Siga a seta dourada até a primeira ribeirinha! Na margem, vire o homem de terno e cartola brancos (T).",4200);
   whistleSong();
@@ -5693,6 +6531,7 @@ function fitCamera(){
   /* retrato enxerga mais rio: FOV maior compensa a tela estreita */
   camera.fov=camera.aspect<0.75?86:(camera.aspect<1.05?80:72);
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(glPixelRatio());
   renderer.setSize(window.innerWidth,window.innerHeight);
 }
 window.addEventListener("resize",fitCamera);
@@ -5791,7 +6630,9 @@ function gpFocusable(){
       if(!n.disabled&&n.offsetParent!==null)list.push(n);
     });
   }
-  if(el("audioPanel").classList.contains("open"))
+  if(glFailOpen)collect(el("glFail").querySelectorAll("button"));
+  else if(diaryOpen())collect(el("diaryPanel").querySelectorAll("button"));
+  else if(el("audioPanel").classList.contains("open"))
     collect(el("audioPanel").querySelectorAll("button"));
   else if(panel)collect(panel.querySelectorAll("button,input"));
   else if(document.body.classList.contains("menu-open"))
@@ -5861,6 +6702,7 @@ function pollGamepad(dt){
   var cardOpen=!menuOpen&&!el("card").classList.contains("hidden");
   var choices=!!(DialogueManager.current&&DialogueManager.current.choices);
   var audioOpen=el("audioPanel").classList.contains("open");
+  var diaryIsOpen=diaryOpen();
   var playing=state==="playing";
   /* analógicos */
   var lx=gpDead(pad.axes[0]||0),ly=gpDead(pad.axes[1]||0);
@@ -5905,15 +6747,18 @@ function pollGamepad(dt){
   }
   /* botões de ação */
   if(edge(0)){ /* A */
-    if(menuOpen||cardOpen||choices||audioOpen)gpConfirm();
+    if(glFailOpen||menuOpen||cardOpen||choices||audioOpen||diaryIsOpen)gpConfirm();
     else if(playing){
-      if(storyInteractObjective())storyInteractDown("gamepad");
+      var io2=storyInteractObjective();
+      if(io2&&((io2.type!=="talk"&&io2.type!=="talkCount")||storyInteractReady()))
+        storyInteractDown("gamepad");
       else doJump();
     }
   }
   if(released(0))storyInteractUp("gamepad");
   if(edge(1)){ /* B */
-    if(audioOpen)closeAudioPanel();
+    if(diaryIsOpen)toggleDiary(false);
+    else if(audioOpen)closeAudioPanel();
     else if(menuOpen||cardOpen)gpBack();
     else if(playing)pressStart("dive","pad");
   }
@@ -5925,6 +6770,7 @@ function pollGamepad(dt){
   if(edge(5)&&playing)pressStart("up","pad");  /* RB sobe */
   if(released(5))pressEnd("up","pad");
   if(edge(8)&&playing)cycleAudioMode();  /* View alterna o som */
+  if(edge(11)&&playing&&gameMode==="historia")toggleDiary(); /* R3: Diário das Lendas */
   if(edge(9)){ /* Start */
     if(playing){
       backToMenu();
@@ -5935,7 +6781,9 @@ function pollGamepad(dt){
   /* dicas do Xbox conforme modo e forma */
   if(playing){
     var hints=gameMode==="historia"
-      ?"🎮 Analógico/D-pad guiar · A saltar/interagir · B mergulhar · RB subir · X cantar · RT turbo · LB câmera · View som · Start menu"
+      ?(story.questId==="M00"
+        ?"🎮 Analógico/D-pad guiar · A saltar/interagir · B mergulhar · RB subir · X cantar · RT turbo · LB câmera · R3 diário · View som · Start menu"
+        :"🎮 Analógico/D-pad guiar · A interagir/conversar · B mergulhar · RB subir · X cantar · Y transformar · RT turbo/correr · LB câmera · R3 diário · View som · Start menu")
       :(player.form==="homem"
         ?"🎮 Analógico/D-pad andar · A pular · X cantar · Y virar boto · RT correr · LB câmera · View som · Start menu"
         :"🎮 Analógico/D-pad guiar · A saltar · B mergulhar · RB subir · X cantar · Y virar homem · RT turbo · LB câmera · View som · Start menu");
@@ -5949,11 +6797,103 @@ window.addEventListener("gamepaddisconnected",function(){
   if(!any)gpSetConnected(false);
 });
 
+/* ---------- vigia de quadro (compatibilidade gráfica) ----------
+   Logo após desenhar, lê três faixas do canvas: a cena de verdade
+   (céu, rio, margens, boto) tem brilho variado; o defeito do Xbox era
+   um quadro uniforme lavado/branco. Se isso se repetir, degrada em
+   níveis — 1: cor sem tone mapping/gama extra, sem sombras, névoa
+   desligada e sem sprites de brilho; 2: céu e água viram materiais
+   simples e a resolução cai; 3: mensagem clara com recarregar. Em
+   aparelho onde a cena aparece (celular/PC), o vigia confere uma vez,
+   aprova e nunca mais interfere. */
+function glSampleFrame(){
+  try{
+    var gl=renderer.getContext(),cv=renderer.domElement;
+    var w=cv.width,h=cv.height;
+    if(w<16||h<16)return null;
+    var stripH=Math.max(2,Math.floor(h*0.02));
+    var need=w*stripH*4;
+    if(!glWatch.buf||glWatch.buf.length<need)glWatch.buf=new Uint8Array(need);
+    var buf=glWatch.buf,sum=0,sum2=0,n=0;
+    var colStep=Math.max(1,Math.floor(w/160));
+    [0.22,0.5,0.78].forEach(function(fy){
+      var y=Math.min(h-stripH,Math.floor(h*fy));
+      gl.readPixels(0,y,w,stripH,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+      for(var row=0;row<stripH;row+=2){
+        for(var x=0;x<w;x+=colStep){
+          var i=(row*w+x)*4;
+          var lum=(buf[i]*0.2126+buf[i+1]*0.7152+buf[i+2]*0.0722)/255;
+          sum+=lum;sum2+=lum*lum;n++;
+        }
+      }
+    });
+    if(!n)return null;
+    var mean=sum/n;
+    var std=Math.sqrt(Math.max(0,sum2/n-mean*mean));
+    return {mean:mean,std:std};
+  }catch(e){return null;}
+}
+function glFrameBlank(s){
+  if(!s)return false;
+  return s.std<0.011||(s.mean>0.86&&s.std<0.045)||(s.mean<0.02&&s.std<0.03);
+}
+function applyGlTier(n){
+  glTier=n;
+  if(n===1){
+    renderer.toneMapping=THREE.NoToneMapping;
+    renderer.toneMappingExposure=1;
+    if("outputColorSpace" in renderer&&THREE.LinearSRGBColorSpace)
+      renderer.outputColorSpace=THREE.LinearSRGBColorSpace;
+    renderer.shadowMap.enabled=false;
+    sun.castShadow=false;
+    scene.fog=null;
+    sunSprite.visible=false;moonSprite.visible=false;
+    clouds.forEach(function(c){c.visible=false;});
+    /* tone mapping, espaço de cor, sombras e névoa são definições do
+       programa de cada material: sem recompilar, a troca não surte
+       efeito e a cena continuaria lavada */
+    scene.traverse(function(o){
+      if(o.material)(Array.isArray(o.material)?o.material:[o.material])
+        .forEach(function(m){m.needsUpdate=true;});
+    });
+    toast("Modo de compatibilidade gráfica ativado (nível 1)",4200);
+  }else if(n===2){
+    skyBasicMat=new THREE.MeshBasicMaterial({color:0x9fc8d8,side:THREE.BackSide,
+      depthWrite:false,fog:false});
+    sky.material=skyBasicMat;
+    waterBasicMat=new THREE.MeshStandardMaterial({color:0x2f6b5e,transparent:true,
+      opacity:0.93,roughness:0.35,metalness:0,side:THREE.DoubleSide});
+    water.material=waterBasicMat;
+    stars.visible=false;fireflies.visible=false;rays.visible=false;
+    renderer.setPixelRatio(glPixelRatio());
+    renderer.setSize(window.innerWidth,window.innerHeight);
+    toast("Modo de compatibilidade gráfica ativado (nível 2)",4200);
+  }else{
+    glWatch.done=true;
+    showGlFail("A cena 3D não apareceu nem no modo de compatibilidade. Recarregue o jogo; se persistir, feche e abra o navegador do console.");
+  }
+}
+function glWatchTick(nowT){
+  if(glWatch.done||glFailOpen)return;
+  if(!glWatch.next)glWatch.next=nowT+1600;
+  if(nowT<glWatch.next)return;
+  var s=glSampleFrame();
+  if(!s){glWatch.next=nowT+2000;return;}
+  if(!glFrameBlank(s)){glWatch.done=true;return;}
+  glWatch.fails++;
+  if(glWatch.fails>=2){
+    glWatch.fails=0;
+    applyGlTier(glTier+1);
+    glWatch.next=nowT+2400;
+  }else glWatch.next=nowT+1800;
+}
+
 /* ---------- main loop ---------- */
 var lastT=performance.now();
 var camTarget=new THREE.Vector3();
 function animate(){
   requestAnimationFrame(animate);
+  glFrameRendered=false;
   try{
     var nowT=performance.now();var dt=Math.min((nowT-lastT)/1000,0.05);lastT=nowT;
     perf+=dt;
@@ -6197,14 +7137,21 @@ function animate(){
     /* underwater ambience, blending gradually with depth; the dark-water
        side reads deep teal, the muddy side brown-green */
     var uwT=isMan?0:clamp((0.35-player.y)/1.1,0,1)*(1-sideBlend*0.65);
-    el("underwater").style.opacity=uwT*0.8;
+    if(!isFinite(uwT))uwT=0;
+    /* console/compatibilidade: teto no véu subaquático para ele nunca
+       lavar a tela; celular/PC mantêm o véu de sempre */
+    el("underwater").style.opacity=uwT*((compatGL||glTier>0)?0.5:0.8);
     var boundaryHere=Math.sin(player.z*0.016)*5+Math.sin(player.z*0.045+1.7)*2;
     var muddySide=clamp((player.x-boundaryHere+3)/6,0,1);
     var uwColor=new THREE.Color(0x0a3d3a).lerp(new THREE.Color(0x4d3f20),muddySide);
     uwColor.multiplyScalar(1-nightNow*0.45);
-    scene.fog.color.copy(airColorNow).lerp(uwColor,uwT);
-    scene.fog.near=lerp(90,3,uwT);scene.fog.far=lerp(520,58,uwT);
-    waterUni.fogColor.value.copy(scene.fog.color);
+    var fogNow=airColorNow.clone().lerp(uwColor,uwT);
+    if(scene.fog){
+      scene.fog.color.copy(fogNow);
+      if(compatGL){scene.fog.near=lerp(90,12,uwT);scene.fog.far=lerp(520,110,uwT);}
+      else{scene.fog.near=lerp(90,3,uwT);scene.fog.far=lerp(520,58,uwT);}
+    }
+    waterUni.fogColor.value.copy(fogNow);
     rayMat.opacity=uwT*0.10*(1-nightNow*0.7);
     bedMat.emissiveIntensity=(0.04+uwT*0.10)*(1-nightNow*0.55);
     causticTex.offset.set(perf*0.008,perf*0.013);
@@ -6235,7 +7182,8 @@ function animate(){
     }
 
     /* --- ciclo dia -> entardecer -> noite de lua cheia --- */
-    dayT=state==="menu"?0.30:(gameMode==="historia"?clamp(0.57+elapsed/1500,0.57,0.78):clamp(elapsed/330,0,1));
+    dayT=state==="menu"?0.30:(gameMode==="historia"?storyDayT():clamp(elapsed/330,0,1));
+    if(!isFinite(dayT))dayT=0.30;dayT=clamp(dayT,0,1);
     updateDayDial();
     var cy=cycleAt(dayT);
     nightNow=smooth(0.66,0.86,dayT);
@@ -6249,7 +7197,10 @@ function animate(){
     skyUni.top.value.copy(cy.skyTop);
     skyUni.mid.value.copy(cy.skyMid);
     skyUni.bot.value.copy(cy.skyBot);
-    renderer.toneMappingExposure=cy.expo;
+    /* materiais simples do nível 2 de compatibilidade acompanham o ciclo */
+    if(skyBasicMat)skyBasicMat.color.copy(cy.skyMid);
+    if(waterBasicMat)waterBasicMat.color.setHex(0x2f6b5e).multiplyScalar(0.45+cy.water*0.55);
+    renderer.toneMappingExposure=glTier>=1?1:cy.expo;
     sunSprite.position.copy(camera.position).add(sunPos);
     sunSprite.material.color.copy(cy.sun);
     sunSprite.material.opacity=clamp((cy.sunElev+0.03)/0.18,0,1)*0.95;
@@ -6629,8 +7580,19 @@ function animate(){
     if(gameMode==="historia"&&state!=="menu")updateStory(dt);
     if(playing&&Math.floor(perf*4)!==Math.floor((perf-dt)*4)){updateHUD();drawMinimap();}
     renderer.render(scene,camera);
+    glFrameRendered=true;glFrameErrors=0;
+    glWatchTick(nowT);
   }catch(err){
     if(window.console)console.error(err);
+    /* erro repetido antes de desenhar = cena nunca aparece: em vez de
+       tela branca silenciosa, mensagem clara com o erro e recarregar */
+    if(!glFrameRendered&&!glFailOpen){
+      glFrameErrors++;
+      if(glFrameErrors>=90){
+        glFrameErrors=0;
+        showGlFail("Erro ao desenhar a cena"+(err&&err.message?": "+err.message:"")+". Recarregue o jogo para tentar de novo.");
+      }
+    }
   }
 }
 function hitByBullet(){
